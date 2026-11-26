@@ -4,13 +4,12 @@ import { CompactHeader } from './components/CompactHeader.tsx';
 import { OverviewSection } from './components/OverviewSection.tsx';
 import { WeatherTab } from './components/WeatherTab.tsx';
 import { HistoricalYieldTab } from './components/HistoricalYieldTab.tsx';
+import { AgriculturalInsightsTab } from './components/AgriculturalInsightsTab.tsx';
 import { CropYieldPredictionTab } from './components/CropYieldPredictionTab.tsx';
 import { DiseaseDetectionTab } from './components/DiseaseDetectionTab.tsx';
 import { SoilHealthTab } from './components/SoilHealthTab.tsx';
 import { RecommendationsTab } from './components/RecommendationsTab.tsx';
-import { SmartOptimizationTab } from './components/SmartOptimizationTab.tsx';
 import { ModelEndpointModal } from './components/ModelEndpointModal.tsx';
-import { PipelineArchitectureModal } from './components/PipelineArchitectureModal.tsx';
 import {
   LanguageCode,
   ModelEndpointConfig,
@@ -24,7 +23,7 @@ import { fetchLiveWeather, reverseGeocodeLocation } from './utils/weather.ts';
 import { loadEndpointConfig, saveEndpointConfig } from './utils/pipeline.ts';
 import { parseCSV } from './utils/csv.ts';
 import { DEFAULT_HISTORICAL_YIELD_CSV } from './data/sampleYieldData.ts';
-import { getStoredLanguage, saveStoredLanguage, t } from './utils/i18n.ts';
+import { getStoredLanguage, saveStoredLanguage } from './utils/i18n.ts';
 import {
   applyThemeToDocument,
   getStoredTheme,
@@ -35,12 +34,11 @@ const VALID_SECTIONS: NavigationSection[] = [
   'overview',
   'weather',
   'yield-history',
+  'insights',
   'yield-predict',
   'disease',
   'soil',
   'recommendations',
-  'optimization',
-  'pipeline',
   'settings',
 ];
 
@@ -57,17 +55,11 @@ function getInitialSection(): NavigationSection {
 }
 
 export default function App() {
-  // Navigation: initialized from URL hash/path/storage to ensure refreshing works
   const [currentSection, setCurrentSection] = useState<NavigationSection>(() => getInitialSection());
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
-
-  // Language: defaults to English on first visit, remembers after refresh
   const [language, setLanguage] = useState<LanguageCode>(() => getStoredLanguage());
-
-  // Theme: Light, Dark, System, remembers after refresh
   const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
 
-  // Weather state (shared across Overview, Weather page, and recommendation modules)
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState<boolean>(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
@@ -77,34 +69,27 @@ export default function App() {
     name: 'Nagpur (Vidarbha Belt)',
   });
 
-  // Historical yield dataset
   const [yieldRecords, setYieldRecords] = useState<YieldRecord[]>(() =>
     parseCSV(DEFAULT_HISTORICAL_YIELD_CSV)
   );
 
-  // Shared Soil Data
   const [soil, setSoil] = useState<SoilData>({
     pH: 6.8,
-    nitrogen: 340, // kg/ha
-    phosphorus: 18, // kg/ha
-    potassium: 210, // kg/ha
+    nitrogen: 340,
+    phosphorus: 18,
+    potassium: 210,
   });
 
-  // Model Endpoints Config
   const [endpointConfig, setEndpointConfig] = useState<ModelEndpointConfig>(() =>
     loadEndpointConfig()
   );
 
-  // Modals state
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const [isPipelineModalOpen, setIsPipelineModalOpen] = useState<boolean>(false);
 
-  // Apply theme on mount and when theme changes
   useEffect(() => {
     applyThemeToDocument(theme);
     saveStoredTheme(theme);
 
-    // Listen for system theme changes if in 'system' mode
     if (theme === 'system' && typeof window !== 'undefined' && window.matchMedia) {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const handleChange = () => {
@@ -115,7 +100,6 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync navigation section to URL hash and localStorage so refresh retains active view
   useEffect(() => {
     if (typeof window !== 'undefined') {
       window.location.hash = `#${currentSection}`;
@@ -127,13 +111,11 @@ export default function App() {
     }
   }, [currentSection]);
 
-  // Handle browser back/forward and hash changes
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#/, '') as NavigationSection;
       if (VALID_SECTIONS.includes(hash) && hash !== currentSection) {
         if (hash === 'settings') setIsSettingsOpen(true);
-        else if (hash === 'pipeline') setIsPipelineModalOpen(true);
         else setCurrentSection(hash);
       }
     };
@@ -141,13 +123,11 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [currentSection]);
 
-  // Handle language change
   const handleChangeLanguage = (newLang: LanguageCode) => {
     setLanguage(newLang);
     saveStoredLanguage(newLang);
   };
 
-  // Handle weather loading (shared across Overview and Weather views)
   const loadWeather = useCallback(async (lat: number, lon: number, customName?: string) => {
     setWeatherLoading(true);
     setWeatherError(null);
@@ -164,11 +144,9 @@ export default function App() {
     }
   }, []);
 
-  // High-accuracy browser geolocation state
   const [geoLocating, setGeoLocating] = useState<boolean>(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
-  // Request location on opening (with user permission, resolves village or town name)
   useEffect(() => {
     if (typeof window !== 'undefined' && 'geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
@@ -187,7 +165,6 @@ export default function App() {
     }
   }, [loadWeather]);
 
-  // High-Accuracy GPS Geolocation handler: requests browser GPS with phone network fallback
   const handleUseCurrentLocation = useCallback(() => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       setGeoError('Geolocation is not supported by your browser environment.');
@@ -227,11 +204,9 @@ export default function App() {
       }
     };
 
-    // First attempt: High-accuracy satellite GPS
     navigator.geolocation.getCurrentPosition(
       onLocationSuccess,
       error => {
-        // If satellite lock times out or is unavailable (common on mobile phones indoors), fallback to network/cell triangulation
         if (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE) {
           navigator.geolocation.getCurrentPosition(
             onLocationSuccess,
@@ -275,8 +250,6 @@ export default function App() {
   const handleNavigation = (section: NavigationSection) => {
     if (section === 'settings') {
       setIsSettingsOpen(true);
-    } else if (section === 'pipeline') {
-      setIsPipelineModalOpen(true);
     } else {
       setCurrentSection(section);
     }
@@ -295,7 +268,7 @@ export default function App() {
         lang={language}
       />
 
-      {/* Main Content Area (Offset for desktop sidebar) */}
+      {/* Main Content Area */}
       <div className="lg:pl-64 flex flex-col flex-1 min-w-0">
         {/* Compact Header */}
         <CompactHeader
@@ -352,6 +325,15 @@ export default function App() {
             />
           )}
 
+          {currentSection === 'insights' && (
+            <AgriculturalInsightsTab
+              records={yieldRecords}
+              soil={soil}
+              weather={weather}
+              lang={language}
+            />
+          )}
+
           {currentSection === 'yield-predict' && (
             <CropYieldPredictionTab
               endpointConfig={endpointConfig}
@@ -359,7 +341,6 @@ export default function App() {
               currentSoil={soil}
               currentWeather={weather}
               onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenPipelineInfo={() => setIsPipelineModalOpen(true)}
               lang={language}
             />
           )}
@@ -369,7 +350,6 @@ export default function App() {
               endpointConfig={endpointConfig}
               onUpdateConfig={handleSaveEndpoints}
               onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenPipelineInfo={() => setIsPipelineModalOpen(true)}
               lang={language}
             />
           )}
@@ -381,27 +361,16 @@ export default function App() {
           {currentSection === 'recommendations' && (
             <RecommendationsTab soil={soil} weather={weather} lang={language} />
           )}
-
-          {currentSection === 'optimization' && (
-            <SmartOptimizationTab lang={language} />
-          )}
         </main>
 
         {/* Compact Footer */}
         <footer className="bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400 text-xs py-4 px-4 sm:px-6 transition-colors">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p>
-              <b>CroPredict AI</b> • Smart Agriculture Decision System
+              <b>CroPredict AI</b> • Farmer Agriculture Decision System
             </p>
             <div className="flex items-center gap-3">
-              <span>Open-Meteo & ICAR Standards</span>
-              <span>•</span>
-              <button
-                onClick={() => setIsPipelineModalOpen(true)}
-                className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-              >
-                CNN-BiGRU + PSO-NSPSO
-              </button>
+              <span>Live Weather & ICAR Soil Standards</span>
             </div>
           </div>
         </footer>
@@ -413,13 +382,6 @@ export default function App() {
         onClose={() => setIsSettingsOpen(false)}
         config={endpointConfig}
         onSaveConfig={handleSaveEndpoints}
-        lang={language}
-      />
-
-      {/* Pipeline Architecture Modal */}
-      <PipelineArchitectureModal
-        isOpen={isPipelineModalOpen}
-        onClose={() => setIsPipelineModalOpen(false)}
         lang={language}
       />
     </div>

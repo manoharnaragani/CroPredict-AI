@@ -5,7 +5,6 @@ import {
   TrendingUp,
   Bug,
   Droplets,
-  Cpu,
   ArrowRight,
   MapPin,
   RefreshCw,
@@ -142,28 +141,28 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Welcome & AI Architecture Hero Banner */}
+      {/* Welcome Hero Banner */}
       <div className="bg-gradient-to-r from-emerald-800 to-teal-900 dark:from-emerald-950 dark:to-stone-900 text-white rounded-2xl p-5 sm:p-6 shadow-xs border border-emerald-700/60 dark:border-stone-800">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-600/50">
-              {t('appName', lang)} • Agricultural Intelligence
+              {t('appName', lang)} • Farmer Decision Support
             </span>
             <h2 className="text-xl sm:text-2xl font-black mt-2">
-              Empowering Indian Agriculture with Deep Learning
+              Practical Crop, Soil & Weather Advisory for Indian Farmers
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-2xl leading-relaxed">
-              Real-time Open-Meteo weather forecasting, multi-year historical yield trends, and the CNN-BiGRU feature extraction + PSO-NSPSO Pareto feature selection pipeline.
+              Live local weather forecasts, state & district agricultural insights, historical yield records, soil fertility calculators, and crop recommendations in one place.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              onClick={() => onNavigate('weather')}
+              onClick={() => onNavigate('insights')}
               className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <CloudSun className="w-4 h-4 text-emerald-200" />
-              <span>{t('navWeather', lang)}</span>
+              <BarChart3 className="w-4 h-4 text-emerald-200" />
+              <span>{t('navInsights', lang)}</span>
             </button>
             <button
               onClick={() => onNavigate('yield-predict')}

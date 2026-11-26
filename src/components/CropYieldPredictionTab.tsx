@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   TrendingUp,
-  Cpu,
-  Layers,
   Settings,
   AlertOctagon,
   Sparkles,
@@ -10,14 +8,13 @@ import {
   CheckCircle,
   Clock,
   Sliders,
-  Server,
-  FileCode,
   CheckCircle2,
   AlertTriangle,
   Scale,
+  Sprout,
 } from 'lucide-react';
 import { LanguageCode, ModelEndpointConfig, SoilData, WeatherData, YieldPredictionResult } from '../types/index.ts';
-import { executeYieldPipeline, YIELD_MODEL_REQUIREMENTS } from '../utils/pipeline.ts';
+import { executeYieldPipeline } from '../utils/pipeline.ts';
 import { t } from '../utils/i18n.ts';
 
 interface CropYieldPredictionTabProps {
@@ -26,7 +23,7 @@ interface CropYieldPredictionTabProps {
   currentSoil: SoilData;
   currentWeather: WeatherData | null;
   onOpenSettings: () => void;
-  onOpenPipelineInfo: () => void;
+  onOpenPipelineInfo?: () => void;
   lang?: LanguageCode;
 }
 
@@ -36,7 +33,6 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   currentSoil,
   currentWeather,
   onOpenSettings,
-  onOpenPipelineInfo,
   lang = 'en',
 }) => {
   // Input fields
@@ -57,9 +53,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   const [executionResult, setExecutionResult] = useState<YieldPredictionResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; details?: string; isError: boolean } | null>(null);
 
-  // Strictly check if a real prediction has succeeded from this model/endpoint
   const isYieldConnected = endpointConfig.verifiedConnections?.yield?.isConnected === true;
-  const verifiedInfo = endpointConfig.verifiedConnections?.yield;
 
   const handlePredict = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,143 +110,37 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Scientific Pipeline Flowchart Banner */}
+      {/* Farmer-Friendly Yield Estimation Banner */}
       <div className="bg-gradient-to-r from-emerald-900 to-teal-950 dark:from-emerald-950 dark:to-stone-900 text-white rounded-xl p-4 sm:p-5 shadow-xs border border-emerald-800 dark:border-stone-800">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pb-3 border-b border-emerald-800/80 dark:border-stone-800">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded-sm border border-emerald-700/60">
-                Core Deep Learning Pipeline
-              </span>
-              <span className="text-xs text-emerald-300">• {t('navYieldPrediction', lang)}</span>
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-white mt-1">
-              CNN-BiGRU Feature Extraction + PSO-NSPSO Feature Selection
+            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-emerald-300" />
+              <span>{t('navYieldPrediction', lang)}</span>
             </h3>
+            <p className="text-xs text-emerald-100/90 mt-1 max-w-2xl">
+              Estimate expected crop yield per hectare and total harvest in tonnes based on your crop, region, season, soil readings, and local weather.
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            {/* Real Connection Status Badge */}
             {isYieldConnected ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-900/90 text-emerald-300 border border-emerald-600 rounded-lg text-xs font-bold shadow-xs">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Model connected</span>
+                <span>Service Ready</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-bold shadow-xs">
-                <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5 text-amber-400" />
                 <span>{t('modelOrDataRequired', lang)}</span>
-              </span>
+              </button>
             )}
-
-            <button
-              onClick={onOpenPipelineInfo}
-              className="text-xs font-semibold px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 rounded-lg text-emerald-200 border border-emerald-700 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-            >
-              <Layers className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Architecture Breakdown</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Pipeline steps */}
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-          <div className="bg-emerald-950/60 p-2.5 rounded-lg border border-emerald-800/60">
-            <span className="font-bold text-emerald-400 block">1. Input Data</span>
-            <span className="text-emerald-200 text-[11px]">Soil NPK, pH, weather, crop, season & NDVI</span>
-          </div>
-          <div className="bg-emerald-950/60 p-2.5 rounded-lg border border-emerald-800/60">
-            <span className="font-bold text-teal-400 block">2. CNN-BiGRU</span>
-            <span className="text-teal-200 text-[11px]">Spatial & bidirectional temporal latent features</span>
-          </div>
-          <div className="bg-emerald-950/60 p-2.5 rounded-lg border border-emerald-800/60">
-            <span className="font-bold text-amber-400 block">3. PSO-NSPSO</span>
-            <span className="text-amber-200 text-[11px]">Pareto-optimal feature selection</span>
-          </div>
-          <div className="bg-emerald-950/60 p-2.5 rounded-lg border border-emerald-800/60">
-            <span className="font-bold text-emerald-300 block">4. Predictor</span>
-            <span className="text-emerald-200 text-[11px]">Regressor outputs yield in tonnes/ha</span>
           </div>
         </div>
       </div>
-
-      {/* Model Connection Status Indicator Card */}
-      {isYieldConnected && verifiedInfo ? (
-        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-emerald-900 dark:text-emerald-200">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-emerald-900 dark:text-emerald-100">
-                  Model connected
-                </span>
-                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-mono">
-                  via {verifiedInfo.sourceEndpoint}
-                </span>
-              </div>
-              <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-                Active: {verifiedInfo.modelName} • Last verified prediction: {verifiedInfo.lastSuccessTimestamp} ({verifiedInfo.lastTestedInput} → {verifiedInfo.lastPredictionSummary})
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onOpenSettings}
-            className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold shrink-0 cursor-pointer"
-          >
-            Manage Endpoint
-          </button>
-        </div>
-      ) : (
-        /* Missing Model or Data Alert with Exact Required Details */
-        <div className="bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700 rounded-xl p-4 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <AlertOctagon className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-bold text-sm sm:text-base text-amber-900 dark:text-amber-200">
-                  {t('modelOrDataRequired', lang)}
-                </h4>
-                <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 max-w-2xl">
-                  {statusMessage?.details || 'Trained CNN-BiGRU feature extractor, PSO-NSPSO feature selection, and regressor model are required to generate live predictions in tonnes/hectare without fabricating numbers.'}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={onOpenSettings}
-              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Configure Endpoint</span>
-            </button>
-          </div>
-
-          {/* Exact Required File / Endpoint Specification Box */}
-          <div className="bg-amber-100/70 dark:bg-amber-900/30 rounded-lg p-3 text-xs border border-amber-200 dark:border-amber-800/60">
-            <span className="font-bold text-amber-900 dark:text-amber-200 block mb-1.5">
-              Exact specifications required to connect the Yield Prediction model:
-            </span>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-amber-900 dark:text-amber-200">
-              <div className="bg-white/80 dark:bg-stone-900/80 p-2.5 rounded border border-amber-200 dark:border-stone-800 space-y-1">
-                <span className="font-bold flex items-center gap-1 text-emerald-800 dark:text-emerald-400">
-                  <Server className="w-3.5 h-3.5" /> Option A: Inference Endpoint (REST API)
-                </span>
-                <p>• <b>Method:</b> POST to configured URL in Settings</p>
-                <p>• <b>Request Body:</b> JSON with <code>crop</code>, <code>region</code>, <code>season</code>, <code>soil_pH</code>, <code>soil_N</code>, <code>soil_P</code>, <code>soil_K</code>, <code>avg_temperature</code>, <code>rainfall_mm</code>, <code>ndvi</code></p>
-                <p>• <b>Expected Response:</b> <code>&#123; predictedYieldTonnesPerHa: number, selectedFeatures: string[], cnnBigruLatentDim: number, psoOptimalFitness: number &#125;</code></p>
-              </div>
-
-              <div className="bg-white/80 dark:bg-stone-900/80 p-2.5 rounded border border-amber-200 dark:border-stone-800 space-y-1">
-                <span className="font-bold flex items-center gap-1 text-teal-800 dark:text-teal-400">
-                  <FileCode className="w-3.5 h-3.5" /> Option B: Local Trained Model Artifacts
-                </span>
-                <p>• <b>Feature Extractor:</b> <code>/src/models/yield/cnn_bigru_yield.onnx</code></p>
-                <p>• <b>PSO-NSPSO Selection:</b> <code>/src/models/yield/pso_yield_features.json</code></p>
-                <p>• <b>Trained Regressor:</b> <code>/src/models/yield/yield_regressor.onnx</code></p>
-                <p>• <b>Normalization Params:</b> <code>/src/models/yield/scaler_params.json</code></p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Main Grid: Form Inputs and Prediction Output */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -262,10 +150,10 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
             <div>
               <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                Agronomic & Meteorological Input Data
+                Farm, Soil & Weather Details
               </h4>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Inputs fed into the CNN-BiGRU feature extractor
+                Enter your field conditions to estimate harvest output
               </p>
             </div>
           </div>
@@ -303,24 +191,24 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                   className="w-full px-3 py-2 text-xs sm:text-sm bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-800 dark:text-stone-100"
                 >
                   <optgroup label="Karnataka (Taluk-Level Coverage)">
-                    <option value="Karnataka - Mandya Taluk">Mandya Taluk, Mandya [LGD: 5508]</option>
-                    <option value="Karnataka - Maddur Taluk">Maddur Taluk, Mandya [LGD: 5509]</option>
-                    <option value="Karnataka - Dharwad Taluk">Dharwad Taluk, Dharwad [LGD: 5440]</option>
-                    <option value="Karnataka - Chikkodi Taluk">Chikkodi Taluk, Belagavi [LGD: 5430]</option>
-                    <option value="Karnataka - Kalaburagi Taluk">Kalaburagi Taluk, Kalaburagi [LGD: 5500]</option>
-                    <option value="Karnataka - Byadgi Taluk">Byadgi Taluk, Haveri [LGD: 5486]</option>
-                    <option value="Karnataka - Siruguppa Taluk">Siruguppa Taluk, Ballari [LGD: 5421]</option>
-                    <option value="Karnataka">Karnataka (State Average) [LGD: 29]</option>
+                    <option value="Karnataka - Mandya Taluk">Mandya Taluk, Mandya</option>
+                    <option value="Karnataka - Maddur Taluk">Maddur Taluk, Mandya</option>
+                    <option value="Karnataka - Dharwad Taluk">Dharwad Taluk, Dharwad</option>
+                    <option value="Karnataka - Chikkodi Taluk">Chikkodi Taluk, Belagavi</option>
+                    <option value="Karnataka - Kalaburagi Taluk">Kalaburagi Taluk, Kalaburagi</option>
+                    <option value="Karnataka - Byadgi Taluk">Byadgi Taluk, Haveri</option>
+                    <option value="Karnataka - Siruguppa Taluk">Siruguppa Taluk, Ballari</option>
+                    <option value="Karnataka">Karnataka (State Average)</option>
                   </optgroup>
                   <optgroup label="Other States (District-Level)">
-                    <option value="Punjab">Punjab (Ludhiana / Bathinda) [LGD: 03]</option>
-                    <option value="Haryana">Haryana (Karnal / Hisar) [LGD: 06]</option>
-                    <option value="Maharashtra">Maharashtra (Nagpur / Nashik) [LGD: 27]</option>
-                    <option value="Gujarat">Gujarat (Rajkot / Surat) [LGD: 24]</option>
-                    <option value="Uttar Pradesh">Uttar Pradesh (Varanasi) [LGD: 09]</option>
-                    <option value="Andhra Pradesh">Andhra Pradesh (Guntur) [LGD: 28]</option>
-                    <option value="Madhya Pradesh">Madhya Pradesh (Indore) [LGD: 23]</option>
-                    <option value="West Bengal">West Bengal (Purba Bardhaman) [LGD: 19]</option>
+                    <option value="Punjab">Punjab (Ludhiana / Bathinda)</option>
+                    <option value="Haryana">Haryana (Karnal / Hisar)</option>
+                    <option value="Maharashtra">Maharashtra (Nagpur / Nashik)</option>
+                    <option value="Gujarat">Gujarat (Rajkot / Surat)</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh (Varanasi)</option>
+                    <option value="Andhra Pradesh">Andhra Pradesh (Guntur)</option>
+                    <option value="Madhya Pradesh">Madhya Pradesh (Indore)</option>
+                    <option value="West Bengal">West Bengal (Purba Bardhaman)</option>
                   </optgroup>
                 </select>
               </div>
@@ -364,7 +252,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
-                    Farm Operational Area (Acres)
+                    Farm Area (Acres)
                   </label>
                   <span className="text-[11px] text-stone-500 dark:text-stone-400">
                     Total harvest calculated as: <code className="font-mono text-emerald-700 dark:text-emerald-400">t/ha × acres × 0.404686</code>
@@ -391,7 +279,6 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 </div>
               </div>
 
-              {/* Data-supported Statutory Limit Notice (Agricultural Census / Land Ceiling Act 54 Acres) */}
               {farmAreaAcres > 54 && (
                 <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-md text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -457,7 +344,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               </div>
             </div>
 
-            {/* Weather & Satellite NDVI inputs */}
+            {/* Weather & Crop Vegetation Health */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
@@ -486,7 +373,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
 
               <div>
                 <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
-                  Sentinel NDVI Index
+                  Crop Greenness Index (NDVI)
                 </label>
                 <input
                   type="number"
@@ -500,24 +387,15 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               </div>
             </div>
 
-            {/* Run Button */}
+            {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                {loading ? (
-                  <>
-                    <Cpu className="w-4 h-4 animate-spin" />
-                    <span>Extracting Features via CNN-BiGRU & Selecting via PSO-NSPSO...</span>
-                  </>
-                ) : (
-                  <>
-                    <TrendingUp className="w-4 h-4" />
-                    <span>{t('executePipeline', lang)}</span>
-                  </>
-                )}
+                <TrendingUp className="w-4 h-4" />
+                <span>{loading ? 'Calculating Expected Yield...' : t('executePipeline', lang)}</span>
               </button>
             </div>
           </form>
@@ -532,10 +410,10 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 <span>{t('modelOrDataRequired', lang)}</span>
               </div>
               <p className="text-xs text-red-800 dark:text-red-300 mt-2 leading-relaxed">
-                {statusMessage.details || 'A trained model endpoint or model files must be provided before generating predictions.'}
+                {statusMessage.details || 'Please connect a yield service endpoint in Settings to generate predictions.'}
               </p>
               <div className="mt-4 pt-3 border-t border-red-200 dark:border-red-800 flex items-center justify-between">
-                <span className="text-[11px] text-red-700 dark:text-red-300">Configure endpoint in Settings</span>
+                <span className="text-[11px] text-red-700 dark:text-red-300">Configure in Settings</span>
                 <button
                   type="button"
                   onClick={onOpenSettings}
@@ -553,7 +431,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
-                    Model Output Verified (Tonnes/Hectare)
+                    Expected Harvest Estimate
                   </span>
                 </div>
                 <span className="text-[11px] text-stone-400 flex items-center gap-1">
@@ -563,7 +441,6 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
 
               {/* Dual Metrics: Yield per Hectare & Total Farm Production in Tonnes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* 1. Unit Yield (Tonnes/Ha & Kg/Ha) */}
                 <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 dark:from-emerald-950/60 dark:to-stone-900 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 text-center flex flex-col justify-between">
                   <div>
                     <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider block">
@@ -583,7 +460,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                   </div>
                   {executionResult.confidenceInterval && (
                     <div className="mt-2 inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white/80 dark:bg-stone-800 rounded-full text-[11px] font-medium text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
-                      <span>CI:</span>
+                      <span>Range:</span>
                       <span className="font-bold">
                         {executionResult.confidenceInterval[0]} - {executionResult.confidenceInterval[1]} t/ha
                       </span>
@@ -591,7 +468,6 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                   )}
                 </div>
 
-                {/* 2. Total Farm Production (Tonnes) */}
                 <div className="bg-gradient-to-br from-teal-50 to-emerald-100/70 dark:from-teal-950/60 dark:to-stone-900 border border-teal-200 dark:border-teal-800 rounded-xl p-4 text-center flex flex-col justify-between">
                   <div>
                     <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-400 uppercase tracking-wider block">
@@ -611,7 +487,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                     </span>
                   </div>
                   <div className="mt-2 inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white/80 dark:bg-stone-800 rounded-full text-[11px] font-medium text-teal-900 dark:text-teal-200 border border-teal-200 dark:border-teal-800">
-                    <span>CI:</span>
+                    <span>Range:</span>
                     <span className="font-bold">
                       {executionResult.totalProductionConfidenceInterval
                         ? `${executionResult.totalProductionConfidenceInterval[0]} - ${executionResult.totalProductionConfidenceInterval[1]} T`
@@ -625,44 +501,37 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               <div className="bg-stone-50 dark:bg-stone-800/80 px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 text-xs flex items-center justify-between text-stone-600 dark:text-stone-300">
                 <span className="flex items-center gap-1.5 font-semibold">
                   <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Production Formula:
+                  Harvest Calculation:
                 </span>
                 <code className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">
                   {executionResult.predictedYieldTonnesPerHa} t/ha × {farmAreaAcres} ac × 0.404686 = {executionResult.totalProductionTonnes ?? Math.round(executionResult.predictedYieldTonnesPerHa * farmAreaAcres * 0.404686 * 100) / 100} Tonnes
                 </code>
               </div>
 
-              {/* Statutory Acreage Warning if > 54 Acres */}
-              {(executionResult.acreageValidationNote || (executionResult.farmAreaAcres ? executionResult.farmAreaAcres > 54 : farmAreaAcres > 54)) && (
+              {executionResult.acreageValidationNote || (executionResult.farmAreaAcres ? executionResult.farmAreaAcres > 54 : farmAreaAcres > 54) ? (
                 <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold">Agricultural Land Ceiling Notice:</span>{' '}
                     {executionResult.acreageValidationNote ||
-                      'Holding exceeds the 54-acre statutory ceiling established under Indian Land Ceiling Acts and Agricultural Census guidelines for non-irrigated dry holdings (and 10–18 acres for perennially irrigated land with two crops, or 27 acres for single-crop land). Production estimates are computed proportionally for commercial or collective holdings.'}
+                      'Holding exceeds the 54-acre statutory ceiling established under Indian Land Ceiling Acts and Agricultural Census guidelines for non-irrigated dry holdings. Production estimates are computed proportionally for commercial or collective holdings.'}
                   </div>
                 </div>
-              )}
+              ) : null}
 
-              {/* PSO-NSPSO Selected Features */}
+              {/* Key Factors Considered */}
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                     {t('selectedFeatures', lang)}:
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
-                    PSO-NSPSO Selection
-                  </span>
                 </div>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 mb-2">
-                  Features selected by PSO-NSPSO from the CNN-BiGRU latent representations:
-                </p>
                 <ul className="space-y-1.5">
                   {executionResult.selectedFeatures.map((feat, idx) => (
                     <li
                       key={idx}
-                      className="text-xs font-mono bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-md px-2.5 py-1.5 text-stone-800 dark:text-stone-200 flex items-center gap-2"
+                      className="text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-md px-2.5 py-1.5 text-stone-800 dark:text-stone-200 flex items-center gap-2"
                     >
                       <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="truncate">{feat}</span>
@@ -671,26 +540,20 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 </ul>
               </div>
 
-              {/* Metadata */}
               <div className="pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-500 dark:text-stone-400 flex items-center justify-between">
-                <span>Multi-Objective Fitness: <b>{executionResult.psoOptimalFitness ?? 'N/A'}</b></span>
                 <span>Crop: <b>{executionResult.crop}</b></span>
+                <span>Season: <b>{executionResult.season}</b></span>
               </div>
             </div>
           ) : !statusMessage?.isError ? (
             <div className="bg-stone-50 dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 rounded-xl p-8 text-center flex flex-col items-center justify-center min-h-[320px]">
-              <Cpu className="w-10 h-10 text-stone-400 mb-3" />
+              <Sprout className="w-10 h-10 text-emerald-600/70 mb-3" />
               <h5 className="font-bold text-stone-700 dark:text-stone-300 text-sm">
-                Ready for Model Inference
+                Ready for Yield Estimation
               </h5>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs">
-                Fill agronomic parameters and click Execute Pipeline to run the CNN-BiGRU and PSO-NSPSO models.
+                Fill in your crop, soil, and weather details on the left and click Predict Crop Yield to see expected harvest output.
               </p>
-              {!isYieldConnected && (
-                <span className="mt-3 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-100/80 dark:bg-amber-950/60 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800">
-                  {t('modelOrDataRequired', lang)}
-                </span>
-              )}
             </div>
           ) : null}
         </div>

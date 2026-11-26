@@ -124,6 +124,11 @@ export interface SoilAssessment {
     pDeficit: number; // kg/ha to reach optimal
     kDeficit: number; // kg/ha to reach optimal
   };
+  excesses?: {
+    nExcess: number; // kg/ha above optimal upper threshold
+    pExcess: number; // kg/ha above optimal upper threshold
+    kExcess: number; // kg/ha above optimal upper threshold
+  };
 }
 
 export interface CropRecommendation {
@@ -231,12 +236,11 @@ export type NavigationSection =
   | 'overview'
   | 'weather'
   | 'yield-history'
+  | 'insights'
   | 'yield-predict'
   | 'disease'
   | 'soil'
   | 'recommendations'
-  | 'optimization'
-  | 'pipeline'
   | 'settings';
 
 export type LanguageCode =

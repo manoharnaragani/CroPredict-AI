@@ -3,17 +3,15 @@ import {
   LayoutDashboard,
   CloudSun,
   BarChart3,
+  PieChart,
   TrendingUp,
   Bug,
   Droplets,
   Sparkles,
-  Cpu,
   Settings,
   X,
   Sprout,
-  Wifi,
-  WifiOff,
-  Sliders,
+  CheckCircle2,
 } from 'lucide-react';
 import { NavigationSection, ModelEndpointConfig, LanguageCode } from '../types/index.ts';
 import { t } from '../utils/i18n.ts';
@@ -37,12 +35,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'overview', labelKey: 'navOverview', icon: LayoutDashboard },
   { id: 'weather', labelKey: 'navWeather', icon: CloudSun },
   { id: 'yield-history', labelKey: 'navHistoricalYield', icon: BarChart3 },
+  { id: 'insights', labelKey: 'navInsights', icon: PieChart },
   { id: 'yield-predict', labelKey: 'navYieldPrediction', icon: TrendingUp },
   { id: 'disease', labelKey: 'navDiseaseDetection', icon: Bug },
   { id: 'soil', labelKey: 'navSoilHealth', icon: Droplets },
   { id: 'recommendations', labelKey: 'navRecommendations', icon: Sparkles },
-  { id: 'optimization', labelKey: 'navSmartOptimization', icon: Sliders },
-  { id: 'pipeline', labelKey: 'navAiPipeline', icon: Cpu },
   { id: 'settings', labelKey: 'navSettings', icon: Settings },
 ];
 
@@ -89,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div>
               <span className="text-lg font-extrabold tracking-tight text-white block">
-                CroPredict AI
+                {t('appName', lang)}
               </span>
               <span className="text-[10px] text-emerald-400 font-medium block">
                 Agri Decision System
@@ -119,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 text-left ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 text-left cursor-pointer ${
                   isActive
                     ? 'bg-emerald-600 text-white shadow-xs font-bold'
                     : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
@@ -127,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-white' : 'text-emerald-400 group-hover:text-emerald-300'
+                    isActive ? 'text-white' : 'text-emerald-400'
                   }`}
                 />
                 <span className="truncate">{label}</span>
@@ -136,46 +133,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        {/* Bottom Connection Status & Pipeline Callout */}
-        <div className="p-3 m-3 rounded-xl bg-stone-800/80 dark:bg-stone-900 border border-stone-700/60 text-xs shrink-0 space-y-2">
+        {/* Clean Farmer-Friendly Advisory Status Footer */}
+        <div className="p-3 m-3 rounded-xl bg-stone-800/80 dark:bg-stone-900 border border-stone-700/60 text-xs shrink-0 space-y-1.5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] text-stone-400 font-bold uppercase tracking-wider">
-              Model Connections
+              Field Advisory Tools
             </span>
-            <span className="text-[10px] text-emerald-400 font-mono">CNN-BiGRU + PSO</span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
+              <CheckCircle2 className="w-3 h-3" />
+              {isYieldConnected && isDiseaseConnected ? 'Ready' : 'Active'}
+            </span>
           </div>
-
-          {/* Yield Model Status */}
-          <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-700/50">
-            <span className="text-stone-300">Yield Model:</span>
-            {isYieldConnected ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-600">
-                <Wifi className="w-2.5 h-2.5 animate-pulse" />
-                <span>Model connected</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-800">
-                <WifiOff className="w-2.5 h-2.5" />
-                <span>Data required</span>
-              </span>
-            )}
-          </div>
-
-          {/* Disease Model Status */}
-          <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-700/50">
-            <span className="text-stone-300">Disease Model:</span>
-            {isDiseaseConnected ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-600">
-                <Wifi className="w-2.5 h-2.5 animate-pulse" />
-                <span>Model connected</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-800">
-                <WifiOff className="w-2.5 h-2.5" />
-                <span>Data required</span>
-              </span>
-            )}
-          </div>
+          <p className="text-[11px] text-stone-400 leading-snug">
+            Live weather, yield records, soil fertility & crop health tools ready.
+          </p>
         </div>
       </aside>
     </>
