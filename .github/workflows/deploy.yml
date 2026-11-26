@@ -43,4 +43,4 @@ jobs:
           done
 
       - name: Verify API Deployment Endpoints (Bypass Browser Fallback)
-        run: ./scripts/verify_deployment.sh http://localhost:3000
+        run: bash ./scripts/verify_deployment.sh http://localhost:3000
