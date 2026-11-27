@@ -8,6 +8,7 @@ import {
   Bug,
   Droplets,
   Sparkles,
+  Sliders,
   Settings,
   X,
   Sprout,
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'disease', labelKey: 'navDiseaseDetection', icon: Bug },
   { id: 'soil', labelKey: 'navSoilHealth', icon: Droplets },
   { id: 'recommendations', labelKey: 'navRecommendations', icon: Sparkles },
+  { id: 'optimization', labelKey: 'navSmartOptimization', icon: Sliders },
   { id: 'settings', labelKey: 'navSettings', icon: Settings },
 ];
 

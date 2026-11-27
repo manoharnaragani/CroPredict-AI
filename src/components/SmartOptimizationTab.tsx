@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sliders,
   Cpu,
@@ -26,11 +26,29 @@ interface SmartOptimizationTabProps {
 export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
   lang = 'en',
 }) => {
+  const [optData, setOptData] = useState(smartOptData);
   const [activeModel, setActiveModel] = useState<'yield' | 'disease'>('yield');
   const [simulatedExcluded, setSimulatedExcluded] = useState<string[]>([]);
 
-  const yieldData = smartOptData.yieldModel;
-  const diseaseData = smartOptData.diseaseModel;
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/smart-optimization')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!cancelled && data && data.yieldModel && data.diseaseModel) {
+          setOptData(data);
+        }
+      })
+      .catch(() => {
+        // Retain bundled model optimization results if API is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const yieldData = optData.yieldModel;
+  const diseaseData = optData.diseaseModel;
   const currentData = activeModel === 'yield' ? yieldData : diseaseData;
 
   const toggleSimulatedFeature = (featureName: string) => {
@@ -40,7 +58,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
   };
 
   const handleDownloadReport = () => {
-    const blob = new Blob([JSON.stringify(smartOptData, null, 2)], {
+    const blob = new Blob([JSON.stringify(optData, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -378,7 +396,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
           <span>
-            <strong>Training Provenance:</strong> {currentData.sampleCounts.total} total verified samples ({currentData.sampleCounts.train} train, {currentData.sampleCounts.heldOutTest} held-out test). Random Seed: 42. Verified execution completed at {smartOptData.lastRunTimestamp}.
+            <strong>Training Provenance:</strong> {currentData.sampleCounts.total} total verified samples ({currentData.sampleCounts.train} train, {currentData.sampleCounts.heldOutTest} held-out test). Random Seed: 42. Verified execution completed at {optData.lastRunTimestamp}.
           </span>
         </div>
         <span className="text-[11px] font-mono text-stone-400 shrink-0">

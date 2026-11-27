@@ -85,6 +85,8 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
         return t('navSoilHealth', currentLanguage);
       case 'recommendations':
         return t('navRecommendations', currentLanguage);
+      case 'optimization':
+        return t('navSmartOptimization', currentLanguage);
       case 'settings':
         return t('navSettings', currentLanguage);
       default:

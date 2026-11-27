@@ -241,6 +241,7 @@ export type NavigationSection =
   | 'disease'
   | 'soil'
   | 'recommendations'
+  | 'optimization'
   | 'settings';
 
 export type LanguageCode =

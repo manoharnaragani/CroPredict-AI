@@ -3,25 +3,17 @@ import {
   BarChart3,
   Filter,
   RotateCcw,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
   Layers,
   TrendingUp,
   MapPin,
   Sprout,
   Calendar,
-  Link2,
-  X,
 } from 'lucide-react';
 import { LanguageCode, SoilData, WeatherData, YieldRecord } from '../types/index.ts';
 import {
   computeAgriculturalInsights,
   getInsightFilterOptions,
   InsightFilters,
-  isValidPowerBiEmbedUrl,
-  loadSavedPowerBiEmbedUrl,
-  savePowerBiEmbedUrl,
 } from '../utils/insights.ts';
 
 interface AgriculturalInsightsTabProps {
@@ -60,15 +52,6 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const [hoveredAvp, setHoveredAvp] = useState<string | null>(null);
 
-  // Power BI embed configuration state (transparently kept separate from built-in interactive charts)
-  const [savedEmbedUrl, setSavedEmbedUrl] = useState<string>(() => loadSavedPowerBiEmbedUrl());
-  const [draftEmbedUrl, setDraftEmbedUrl] = useState<string>(() => loadSavedPowerBiEmbedUrl());
-  const [showEmbedConfig, setShowEmbedConfig] = useState<boolean>(false);
-  const [embedError, setEmbedError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'builtin' | 'powerbi'>(() =>
-    loadSavedPowerBiEmbedUrl() ? 'powerbi' : 'builtin'
-  );
-
   const filterOptions = useMemo(
     () => getInsightFilterOptions(records, filters.state),
     [records, filters.state]
@@ -83,7 +66,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
     setFilters(prev => ({
       ...prev,
       state: newState,
-      district: 'All', // reset district when state changes
+      district: 'All',
     }));
   };
 
@@ -102,41 +85,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
     filters.district !== 'All' ||
     filters.year !== 'All';
 
-  const handleSaveEmbedUrl = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = draftEmbedUrl.trim();
-    if (!trimmed) {
-      savePowerBiEmbedUrl('');
-      setSavedEmbedUrl('');
-      setViewMode('builtin');
-      setEmbedError(null);
-      setShowEmbedConfig(false);
-      return;
-    }
-
-    if (!isValidPowerBiEmbedUrl(trimmed)) {
-      setEmbedError(
-        'Please enter a valid HTTPS Microsoft Power BI embed link (e.g., https://app.powerbi.com/reportEmbed?reportId=...).'
-      );
-      return;
-    }
-
-    savePowerBiEmbedUrl(trimmed);
-    setSavedEmbedUrl(trimmed);
-    setViewMode('powerbi');
-    setEmbedError(null);
-    setShowEmbedConfig(false);
-  };
-
-  const handleClearEmbedUrl = () => {
-    savePowerBiEmbedUrl('');
-    setSavedEmbedUrl('');
-    setDraftEmbedUrl('');
-    setViewMode('builtin');
-    setEmbedError(null);
-  };
-
-  // Slice top items for clean Power BI-style chart readability
+  // Slice top items for clean chart readability
   const geoChartItems = useMemo(() => {
     if (geoLevelView === 'state') {
       const sorted = [...insights.stateProduction].sort((a, b) =>
@@ -228,137 +177,15 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
                 <BarChart3 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <span>Agricultural Insights Dashboard</span>
               </h3>
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                Built-in Interactive Charts • Power BI Embed Ready
-              </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
               Explore state & district crop production, historical yield comparisons, yearly trends, and actual vs expected yield from your agricultural dataset.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {savedEmbedUrl && (
-              <div className="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 p-0.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('builtin')}
-                  className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
-                    viewMode === 'builtin'
-                      ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Built-in Analytics
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('powerbi')}
-                  className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
-                    viewMode === 'powerbi'
-                      ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  Power BI Embed
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowEmbedConfig(prev => !prev)}
-              className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Link2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{savedEmbedUrl ? 'Power BI Settings' : 'Connect Power BI Embed'}</span>
-            </button>
-          </div>
         </div>
 
-        {/* Power BI Embed Configuration Panel */}
-        {showEmbedConfig && (
-          <form
-            onSubmit={handleSaveEmbedUrl}
-            className="mt-4 p-4 rounded-xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200 dark:border-stone-700 space-y-3"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                  <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
-                  Connect External Power BI Workspace Report (Optional)
-                </h4>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                  No external Power BI URL is configured by default, so the built-in interactive analytics charts below display live data from your dataset. Paste a verified Power BI embed URL if you want to display your published Power BI report here.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowEmbedConfig(false)}
-                className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
-                aria-label="Close Power BI settings"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                value={draftEmbedUrl}
-                onChange={e => setDraftEmbedUrl(e.target.value)}
-                placeholder="https://app.powerbi.com/reportEmbed?reportId=..."
-                className="flex-1 px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100 font-mono"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0"
-              >
-                Save Embed URL
-              </button>
-              {savedEmbedUrl && (
-                <button
-                  type="button"
-                  onClick={handleClearEmbedUrl}
-                  className="px-3 py-2 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0"
-                >
-                  Disconnect
-                </button>
-              )}
-            </div>
-
-            {embedError && (
-              <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5 font-medium">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{embedError}</span>
-              </p>
-            )}
-          </form>
-        )}
-
-        {/* Active Power BI Embed View (only shown when user configured a valid Power BI URL & selected it) */}
-        {viewMode === 'powerbi' && savedEmbedUrl && isValidPowerBiEmbedUrl(savedEmbedUrl) ? (
-          <div className="mt-4 space-y-2">
-            <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" /> Live Power BI Embedded Report
-              </span>
-              <span className="text-[11px] font-mono text-stone-400 truncate max-w-md">
-                {savedEmbedUrl}
-              </span>
-            </div>
-            <div className="w-full h-[640px] rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-950">
-              <iframe
-                title="Power BI Agricultural Insights Report"
-                src={savedEmbedUrl}
-                className="w-full h-full border-0"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        ) : (
-          /* Built-in Power BI-Style Interactive Slicers */
-          <div className="mt-4 pt-1">
+        {/* Interactive Data Slicers */}
+        <div className="mt-4 pt-1">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -470,14 +297,10 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               </div>
             </div>
           </div>
-        )}
       </div>
 
-      {/* Render Built-in Charts when not viewing external Power BI iframe */}
-      {(viewMode !== 'powerbi' || !savedEmbedUrl) && (
-        <>
-          {/* 4 Power BI-Style Summary KPI Tiles */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 4 Summary KPI Tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-emerald-600">
               <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
                 Total Production
@@ -1032,8 +855,6 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               </div>
             </div>
           </div>
-        </>
-      )}
     </div>
   );
 };

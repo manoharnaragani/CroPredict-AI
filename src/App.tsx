@@ -9,6 +9,7 @@ import { CropYieldPredictionTab } from './components/CropYieldPredictionTab.tsx'
 import { DiseaseDetectionTab } from './components/DiseaseDetectionTab.tsx';
 import { SoilHealthTab } from './components/SoilHealthTab.tsx';
 import { RecommendationsTab } from './components/RecommendationsTab.tsx';
+import { SmartOptimizationTab } from './components/SmartOptimizationTab.tsx';
 import { ModelEndpointModal } from './components/ModelEndpointModal.tsx';
 import {
   LanguageCode,
@@ -39,6 +40,7 @@ const VALID_SECTIONS: NavigationSection[] = [
   'disease',
   'soil',
   'recommendations',
+  'optimization',
   'settings',
 ];
 
@@ -360,6 +362,10 @@ export default function App() {
 
           {currentSection === 'recommendations' && (
             <RecommendationsTab soil={soil} weather={weather} lang={language} />
+          )}
+
+          {currentSection === 'optimization' && (
+            <SmartOptimizationTab lang={language} />
           )}
         </main>
 

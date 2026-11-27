@@ -9,7 +9,6 @@ import {
   computeAgriculturalInsights,
   filterInsightRecords,
   getInsightFilterOptions,
-  isValidPowerBiEmbedUrl,
 } from './insights.ts';
 import { parseCSV } from './csv.ts';
 import { DEFAULT_HISTORICAL_YIELD_CSV } from '../data/sampleYieldData.ts';
@@ -107,14 +106,4 @@ test('insights analytics compute genuine state, district, crop, year, and actual
   assert.ok(summary.yearlyProductionTrends.length >= 2);
   assert.ok(summary.actualVsPredicted.length > 0);
   assert.ok(summary.actualVsPredicted.every(p => p.predictedYieldTonnesPerHa > 0));
-});
-
-test('isValidPowerBiEmbedUrl accepts only HTTPS Power BI URLs', () => {
-  assert.equal(
-    isValidPowerBiEmbedUrl('https://app.powerbi.com/reportEmbed?reportId=abc-123'),
-    true
-  );
-  assert.equal(isValidPowerBiEmbedUrl('http://app.powerbi.com/reportEmbed'), false);
-  assert.equal(isValidPowerBiEmbedUrl('https://example.com/report'), false);
-  assert.equal(isValidPowerBiEmbedUrl(''), false);
 });

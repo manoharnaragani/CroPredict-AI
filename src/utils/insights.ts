@@ -68,43 +68,6 @@ export interface AgriculturalInsightsSummary {
   actualVsPredicted: ActualVsPredictedPoint[];
 }
 
-export const POWER_BI_EMBED_STORAGE_KEY = 'cropredict_powerbi_embed_url';
-
-export function isValidPowerBiEmbedUrl(url: string): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url.trim());
-    return (
-      parsed.protocol === 'https:' &&
-      (parsed.hostname === 'app.powerbi.com' ||
-        parsed.hostname.endsWith('.powerbi.com') ||
-        parsed.hostname.endsWith('.powerbi.us'))
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function loadSavedPowerBiEmbedUrl(): string {
-  try {
-    return localStorage.getItem(POWER_BI_EMBED_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-export function savePowerBiEmbedUrl(url: string): void {
-  try {
-    if (!url.trim()) {
-      localStorage.removeItem(POWER_BI_EMBED_STORAGE_KEY);
-    } else {
-      localStorage.setItem(POWER_BI_EMBED_STORAGE_KEY, url.trim());
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
 function getRecordProduction(r: YieldRecord): number {
   if (typeof r.productionTonnes === 'number' && Number.isFinite(r.productionTonnes)) {
     return r.productionTonnes;

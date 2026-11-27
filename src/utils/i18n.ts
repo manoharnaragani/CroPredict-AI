@@ -38,6 +38,7 @@ export interface TranslationDictionary {
   navDiseaseDetection: string;
   navSoilHealth: string;
   navRecommendations: string;
+  navSmartOptimization: string;
   navSettings: string;
   // Weather
   useCurrentLocation: string;
@@ -147,6 +148,7 @@ export const ENGLISH_TRANSLATIONS: TranslationDictionary = {
   navDiseaseDetection: 'Crop Disease Detection',
   navSoilHealth: 'Soil Health',
   navRecommendations: 'Crop Recommendations',
+  navSmartOptimization: 'Smart Optimization',
   navSettings: 'Settings',
   useCurrentLocation: 'Use current location',
   weatherTitle: 'Live Local Weather',
@@ -259,6 +261,7 @@ export const TRANSLATIONS_MAP: Record<LanguageCode, TranslationDictionary> = {
     navDiseaseDetection: 'रोग पहचान',
     navSoilHealth: 'मृदा स्वास्थ्य',
     navRecommendations: 'कृषि सलाह',
+    navSmartOptimization: 'स्मार्ट अनुकूलन',
     navSettings: 'सेटिंग्स',
     useCurrentLocation: 'वर्तमान स्थान का उपयोग करें',
     weatherTitle: 'लाइव स्थानीय मौसम',
