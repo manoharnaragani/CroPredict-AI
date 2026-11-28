@@ -240,7 +240,8 @@ export type NavigationSection =
   | 'disease'
   | 'soil'
   | 'recommendations'
-  | 'optimization';
+  | 'optimization'
+  | 'guide';
 
 export type LanguageCode =
   | 'en' // English (Default)

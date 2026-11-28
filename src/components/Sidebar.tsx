@@ -8,6 +8,7 @@ import {
   Droplets,
   Sparkles,
   Sliders,
+  BookOpen,
   X,
   Sprout,
   CheckCircle2,
@@ -39,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'soil', labelKey: 'navSoilHealth', icon: Droplets },
   { id: 'recommendations', labelKey: 'navRecommendations', icon: Sparkles },
   { id: 'optimization', labelKey: 'navSmartOptimization', icon: Sliders },
+  { id: 'guide', labelKey: 'navGuideMe', icon: BookOpen },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

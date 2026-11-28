@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   Filter,
@@ -8,9 +8,14 @@ import {
   MapPin,
   Sprout,
   Calendar,
+  Search,
+  Award,
+  ArrowUpRight,
+  ArrowDownRight,
 } from 'lucide-react';
 import { LanguageCode, SoilData, WeatherData, YieldRecord } from '../types/index.ts';
 import {
+  buildStateCropSpotlightInsights,
   computeAgriculturalInsights,
   getInsightFilterOptions,
   InsightFilters,
@@ -22,6 +27,13 @@ interface AgriculturalInsightsTabProps {
   weather: WeatherData | null;
   lang?: LanguageCode;
 }
+
+const QUICK_STATE_CROP_PAIRS = [
+  { state: 'Karnataka', crop: 'Sugarcane' },
+  { state: 'Karnataka', crop: 'Rice (Paddy)' },
+  { state: 'Punjab', crop: 'Wheat' },
+  { state: 'Maharashtra', crop: 'Cotton' },
+];
 
 function formatCompactNumber(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
@@ -52,9 +64,16 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const [hoveredAvp, setHoveredAvp] = useState<string | null>(null);
 
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
+
   const filterOptions = useMemo(
     () => getInsightFilterOptions(records, filters.state),
     [records, filters.state]
+  );
+
+  const spotlight = useMemo(
+    () => buildStateCropSpotlightInsights(records, filters.state, filters.crop, soil, weather),
+    [records, filters.state, filters.crop, soil, weather]
   );
 
   const insights = useMemo(
@@ -63,11 +82,32 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
   );
 
   const handleStateChange = (newState: string) => {
+    const nextOptions = getInsightFilterOptions(records, newState);
     setFilters(prev => ({
       ...prev,
       state: newState,
+      crop: prev.crop !== 'All' && !nextOptions.crops.includes(prev.crop) ? 'All' : prev.crop,
       district: 'All',
     }));
+  };
+
+  const handleSelectStateAndCrop = (state: string, crop: string) => {
+    setFilters(prev => ({
+      ...prev,
+      state,
+      crop,
+      district: 'All',
+    }));
+    if (state !== 'All') {
+      setGeoLevelView('district');
+    }
+  };
+
+  const handleCheckInsights = () => {
+    if (filters.state !== 'All') {
+      setGeoLevelView('district');
+    }
+    spotlightRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   const handleResetFilters = () => {
@@ -77,6 +117,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
       district: 'All',
       year: 'All',
     });
+    setGeoLevelView('state');
   };
 
   const hasActiveFilters =
@@ -166,220 +207,527 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
     [avpItems]
   );
 
+  const maxSpotlightSubRegionProd = useMemo(
+    () => Math.max(1, ...spotlight.topSubRegions.map(r => r.totalProductionTonnes)),
+    [spotlight.topSubRegions]
+  );
+
+  const spotlightHeading =
+    spotlight.scope === 'state-crop'
+      ? `${spotlight.state} — ${spotlight.crop} Insights`
+      : spotlight.scope === 'state-only'
+      ? `${spotlight.state} — Agricultural Overview`
+      : spotlight.scope === 'crop-only'
+      ? `${spotlight.crop} — National Insights`
+      : 'State & Crop Insights';
+
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
+      {/* Header & State / Crop Selector */}
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 transition-colors">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-stone-100 dark:border-stone-800">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <span>Agricultural Insights</span>
-              </h3>
-            </div>
+            <h3 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <span>Agricultural Insights</span>
+            </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-              Explore state & district crop production, historical yield comparisons, yearly trends, and actual vs expected yield from your agricultural dataset.
+              Select a State and Crop below to check local yield benchmarks, top districts, seasonal output, and historical trends.
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {QUICK_STATE_CROP_PAIRS.map(pair => {
+              const isSelected = filters.state === pair.state && filters.crop === pair.crop;
+              return (
+                <button
+                  key={`${pair.state}-${pair.crop}`}
+                  type="button"
+                  onClick={() => handleSelectStateAndCrop(pair.state, pair.crop)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-emerald-400 dark:hover:border-emerald-700'
+                  }`}
+                >
+                  {pair.state} · {pair.crop}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Interactive Data Slicers */}
+        {/* Interactive State, Crop & Refinement Slicers */}
         <div className="mt-4 pt-1">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                Filter Data
-              </span>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Reset All Filters
-                </button>
-              )}
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              Select State & Crop to Check Insights
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset All Filters
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            {/* State Filter */}
+            <div>
+              <label
+                htmlFor="insights-state-filter"
+                className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
+              >
+                State / UT
+              </label>
+              <select
+                id="insights-state-filter"
+                value={filters.state}
+                onChange={e => handleStateChange(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+              >
+                <option value="All">All States ({filterOptions.states.length})</option>
+                {filterOptions.states.map(st => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {/* Crop Filter */}
-              <div>
-                <label
-                  htmlFor="insights-crop-filter"
-                  className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
-                >
-                  Crop
-                </label>
-                <select
-                  id="insights-crop-filter"
-                  value={filters.crop}
-                  onChange={e => setFilters(prev => ({ ...prev, crop: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
-                >
-                  <option value="All">All Crops ({filterOptions.crops.length})</option>
-                  {filterOptions.crops.map(crop => (
-                    <option key={crop} value={crop}>
-                      {crop}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Crop Filter (dynamically filtered by selected State) */}
+            <div>
+              <label
+                htmlFor="insights-crop-filter"
+                className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
+              >
+                Crop {filters.state !== 'All' ? `in ${filters.state}` : ''}
+              </label>
+              <select
+                id="insights-crop-filter"
+                value={filters.crop}
+                onChange={e => setFilters(prev => ({ ...prev, crop: e.target.value }))}
+                className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+              >
+                <option value="All">
+                  {filters.state !== 'All'
+                    ? `All ${filters.state} Crops (${filterOptions.crops.length})`
+                    : `All Crops (${filterOptions.crops.length})`}
+                </option>
+                {filterOptions.crops.map(crop => (
+                  <option key={crop} value={crop}>
+                    {crop}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {/* State Filter */}
-              <div>
-                <label
-                  htmlFor="insights-state-filter"
-                  className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
-                >
-                  State / UT
-                </label>
-                <select
-                  id="insights-state-filter"
-                  value={filters.state}
-                  onChange={e => handleStateChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
-                >
-                  <option value="All">All States ({filterOptions.states.length})</option>
-                  {filterOptions.states.map(st => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* District Filter */}
+            <div>
+              <label
+                htmlFor="insights-district-filter"
+                className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
+              >
+                District / Region
+              </label>
+              <select
+                id="insights-district-filter"
+                value={filters.district}
+                onChange={e => setFilters(prev => ({ ...prev, district: e.target.value }))}
+                className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+              >
+                <option value="All">All Districts ({filterOptions.districts.length})</option>
+                {filterOptions.districts.map(dist => (
+                  <option key={dist} value={dist}>
+                    {dist}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {/* District Filter */}
-              <div>
-                <label
-                  htmlFor="insights-district-filter"
-                  className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
-                >
-                  District / Region
-                </label>
-                <select
-                  id="insights-district-filter"
-                  value={filters.district}
-                  onChange={e => setFilters(prev => ({ ...prev, district: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
-                >
-                  <option value="All">All Districts ({filterOptions.districts.length})</option>
-                  {filterOptions.districts.map(dist => (
-                    <option key={dist} value={dist}>
-                      {dist}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Year Filter */}
+            <div>
+              <label
+                htmlFor="insights-year-filter"
+                className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
+              >
+                Reporting Year
+              </label>
+              <select
+                id="insights-year-filter"
+                value={filters.year}
+                onChange={e => setFilters(prev => ({ ...prev, year: e.target.value }))}
+                className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
+              >
+                <option value="All">All Years ({filterOptions.years.length})</option>
+                {filterOptions.years.map(yr => (
+                  <option key={yr} value={String(yr)}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {/* Year Filter */}
-              <div>
-                <label
-                  htmlFor="insights-year-filter"
-                  className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1"
-                >
-                  Reporting Year
-                </label>
-                <select
-                  id="insights-year-filter"
-                  value={filters.year}
-                  onChange={e => setFilters(prev => ({ ...prev, year: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-stone-900 dark:text-stone-100"
-                >
-                  <option value="All">All Years ({filterOptions.years.length})</option>
-                  {filterOptions.years.map(yr => (
-                    <option key={yr} value={String(yr)}>
-                      {yr}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Check Insights Button */}
+            <div>
+              <button
+                type="button"
+                onClick={handleCheckInsights}
+                className="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Check Insights</span>
+              </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* State & Crop Spotlight Insights Card */}
+      <div
+        ref={spotlightRef}
+        data-testid="state-crop-spotlight"
+        className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-stone-800">
+          <div>
+            <h4 className="text-sm sm:text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
+              <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>{spotlightHeading}</span>
+            </h4>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              {spotlight.scope === 'state-crop'
+                ? `Regional productivity benchmark, top producing belts, and seasonal distribution (${spotlight.recordCount} records)`
+                : spotlight.scope === 'state-only'
+                ? `Showing all recorded crops in ${spotlight.state}. Pick a crop below or in the selector above to drill into crop-level benchmarks.`
+                : spotlight.scope === 'crop-only'
+                ? `Cross-state production leaders and productivity comparison for ${spotlight.crop}`
+                : 'National summary across all states and crops. Pick a State and Crop above to check specific regional insights.'}
+            </p>
+          </div>
+
+          {spotlight.stateCropProductionRank !== null && spotlight.stateCropTotalCrops !== null && (
+            <div className="text-xs font-medium text-stone-600 dark:text-stone-300 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg px-3 py-1.5 tabular-nums shrink-0">
+              Output Rank in {spotlight.state}:{' '}
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                #{spotlight.stateCropProductionRank}
+              </span>{' '}
+              of {spotlight.stateCropTotalCrops} crops
+            </div>
+          )}
+        </div>
+
+        {!spotlight.hasData ? (
+          <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/40 p-4 space-y-3">
+            <p className="text-xs text-stone-600 dark:text-stone-300">
+              {spotlight.highlights[0]}
+            </p>
+            {spotlight.availableCropsInState.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {spotlight.availableCropsInState.map(cropName => (
+                  <button
+                    key={cropName}
+                    type="button"
+                    onClick={() => handleSelectStateAndCrop(spotlight.state, cropName)}
+                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 cursor-pointer"
+                  >
+                    Check {cropName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Spotlight Benchmark Metrics */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 p-3">
+                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 block">
+                  {spotlight.scope === 'state-crop' ? `${spotlight.state} Avg Yield` : 'Average Yield'}
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xl font-bold text-stone-900 dark:text-white">
+                    {spotlight.avgYieldTonnesPerHa}
+                  </span>
+                  <span className="text-xs text-stone-500">t/ha</span>
+                </div>
+                {spotlight.vsNationalPct !== null && spotlight.nationalCropAvgYield !== null ? (
+                  <span
+                    className={`mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
+                      spotlight.vsNationalPct >= 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-400'
+                    }`}
+                  >
+                    {spotlight.vsNationalPct >= 0 ? (
+                      <ArrowUpRight className="w-3 h-3" />
+                    ) : (
+                      <ArrowDownRight className="w-3 h-3" />
+                    )}
+                    {Math.abs(spotlight.vsNationalPct)}% vs national ({spotlight.nationalCropAvgYield} t/ha)
+                  </span>
+                ) : (
+                  <span className="mt-1 text-[11px] text-stone-500 dark:text-stone-400 block">
+                    Across {spotlight.recordCount} record{spotlight.recordCount === 1 ? '' : 's'}
+                  </span>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 p-3">
+                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 block">
+                  Peak Recorded Yield
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xl font-bold text-stone-900 dark:text-white">
+                    {spotlight.peakYieldTonnesPerHa}
+                  </span>
+                  <span className="text-xs text-stone-500">t/ha</span>
+                </div>
+                <span className="mt-1 text-[11px] text-stone-600 dark:text-stone-300 block truncate">
+                  Top: {spotlight.topLocationLabel}
+                </span>
+              </div>
+
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 p-3">
+                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 block">
+                  Total Production
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xl font-bold text-stone-900 dark:text-white">
+                    {formatCompactNumber(spotlight.totalProductionTonnes)}
+                  </span>
+                  <span className="text-xs text-stone-500">Tonnes</span>
+                </div>
+                <span className="mt-1 text-[11px] text-stone-500 dark:text-stone-400 block tabular-nums">
+                  Area: {formatCompactNumber(spotlight.totalAreaHa)} Ha
+                </span>
+              </div>
+
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 p-3">
+                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 block">
+                  {spotlight.predictedYieldTonnesPerHa !== null
+                    ? 'Expected Yield (Soil & Weather)'
+                    : 'Primary Growing Season'}
+                </span>
+                {spotlight.predictedYieldTonnesPerHa !== null ? (
+                  <>
+                    <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                      <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                        {spotlight.predictedYieldTonnesPerHa}
+                      </span>
+                      <span className="text-xs text-stone-500">t/ha</span>
+                    </div>
+                    <span className="mt-1 text-[11px] text-stone-500 dark:text-stone-400 block">
+                      Season: {spotlight.seasonBreakdown[0]?.season || 'Kharif'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-1 flex items-baseline gap-1.5">
+                      <span className="text-xl font-bold text-stone-900 dark:text-white">
+                        {spotlight.seasonBreakdown[0]?.season || 'Kharif'}
+                      </span>
+                    </div>
+                    <span className="mt-1 text-[11px] text-stone-500 dark:text-stone-400 block tabular-nums">
+                      {spotlight.seasonBreakdown[0]?.sharePct ?? 100}% of recorded volume
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Available Crops quick-drill bar when State is chosen and Crop is All */}
+            {spotlight.scope === 'state-only' && spotlight.availableCropsInState.length > 0 && (
+              <div className="pt-1">
+                <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-300 block mb-2">
+                  Crops grown in {spotlight.state} — click a crop to check detailed insights:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {spotlight.availableCropsInState.map(cropName => (
+                    <button
+                      key={cropName}
+                      type="button"
+                      onClick={() => handleSelectStateAndCrop(spotlight.state, cropName)}
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                    >
+                      {cropName}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Top Locations & Seasonal Insights */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+              {/* Top Regions List */}
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 p-3.5 space-y-2.5">
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">
+                  {spotlight.state === 'All'
+                    ? `Top States${spotlight.crop !== 'All' ? ` for ${spotlight.crop}` : ''}`
+                    : `Top Districts & Taluks in ${spotlight.state}${
+                        spotlight.crop !== 'All' ? ` (${spotlight.crop})` : ''
+                      }`}
+                </span>
+                <div className="space-y-2">
+                  {spotlight.topSubRegions.slice(0, 5).map(regionItem => {
+                    const barPct = Math.max(
+                      6,
+                      Math.round((regionItem.totalProductionTonnes / maxSpotlightSubRegionProd) * 100)
+                    );
+                    return (
+                      <div key={`${regionItem.name}-${regionItem.parentLabel}`} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-stone-800 dark:text-stone-200 truncate pr-2">
+                            {regionItem.name}
+                            {regionItem.parentLabel && regionItem.parentLabel !== regionItem.name && (
+                              <span className="text-[11px] font-normal text-stone-400 ml-1">
+                                ({regionItem.parentLabel})
+                              </span>
+                            )}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                            {formatCompactNumber(regionItem.totalProductionTonnes)} T •{' '}
+                            {regionItem.avgYieldTonnesPerHa} t/ha
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-600 rounded-full"
+                            style={{ width: `${barPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Season Breakdown & Takeaways */}
+              <div className="rounded-lg border border-stone-200 dark:border-stone-800 p-3.5 space-y-3">
+                <div>
+                  <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block mb-2">
+                    Season Mix & Key Takeaways
+                  </span>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {spotlight.seasonBreakdown.map(seasonRow => (
+                      <div
+                        key={seasonRow.season}
+                        className="px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] tabular-nums"
+                      >
+                        <span className="font-semibold text-stone-800 dark:text-stone-200">
+                          {seasonRow.season}:
+                        </span>{' '}
+                        <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                          {seasonRow.sharePct}%
+                        </span>{' '}
+                        <span className="text-stone-500 dark:text-stone-400">
+                          ({seasonRow.avgYieldTonnesPerHa} t/ha)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <ul className="space-y-1.5 text-xs text-stone-600 dark:text-stone-300">
+                  {spotlight.highlights.map((note, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 mt-1.5 shrink-0" />
+                      <span>{note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* 4 Summary KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-emerald-600">
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                Total Production
-              </span>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
-                  {formatCompactNumber(insights.kpis.totalProductionTonnes)}
-                </span>
-                <span className="text-xs font-semibold text-stone-500">Tonnes</span>
-              </div>
-              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium block mt-1">
-                From {insights.kpis.recordCount} filtered records
-              </span>
-            </div>
-
-            <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-teal-600">
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                Cultivated Area
-              </span>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
-                  {formatCompactNumber(insights.kpis.totalAreaHa)}
-                </span>
-                <span className="text-xs font-semibold text-stone-500">Ha</span>
-              </div>
-              <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium block mt-1">
-                Recorded cropped acreage
-              </span>
-            </div>
-
-            <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-amber-500">
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                Average Crop Yield
-              </span>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
-                  {insights.kpis.avgYieldTonnesPerHa}
-                </span>
-                <span className="text-xs font-semibold text-stone-500">t / ha</span>
-              </div>
-              <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium block mt-1">
-                Mean productivity rate
-              </span>
-            </div>
-
-            <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-blue-600">
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                Geographic Coverage
-              </span>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
-                  {insights.kpis.stateCount}
-                </span>
-                <span className="text-xs font-semibold text-stone-500">States / UTs</span>
-              </div>
-              <span className="text-[11px] text-blue-700 dark:text-blue-400 font-medium block mt-1">
-                {insights.kpis.districtCount} districts • {insights.kpis.cropCount} crops
-              </span>
-            </div>
+        <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs">
+          <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+            Total Production
+          </span>
+          <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
+              {formatCompactNumber(insights.kpis.totalProductionTonnes)}
+            </span>
+            <span className="text-xs font-semibold text-stone-500">Tonnes</span>
           </div>
+          <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium block mt-1 tabular-nums">
+            From {insights.kpis.recordCount} filtered records
+          </span>
+        </div>
 
-          {insights.kpis.recordCount === 0 ? (
-            <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-10 text-center space-y-3">
-              <Filter className="w-8 h-8 text-stone-400 mx-auto" />
-              <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                No records match the current filter selection
-              </h4>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Adjust the Crop, State, District, or Year filter above to inspect available agricultural data.
-              </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
+        <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs">
+          <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+            Cultivated Area
+          </span>
+          <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
+              {formatCompactNumber(insights.kpis.totalAreaHa)}
+            </span>
+            <span className="text-xs font-semibold text-stone-500">Ha</span>
+          </div>
+          <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium block mt-1">
+            Recorded cropped acreage
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs">
+          <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+            Average Crop Yield
+          </span>
+          <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
+              {insights.kpis.avgYieldTonnesPerHa}
+            </span>
+            <span className="text-xs font-semibold text-stone-500">t / ha</span>
+          </div>
+          <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium block mt-1">
+            Mean productivity rate
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs">
+          <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+            Geographic Coverage
+          </span>
+          <div className="mt-1 flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
+              {insights.kpis.stateCount}
+            </span>
+            <span className="text-xs font-semibold text-stone-500">States / UTs</span>
+          </div>
+          <span className="text-[11px] text-blue-700 dark:text-blue-400 font-medium block mt-1 tabular-nums">
+            {insights.kpis.districtCount} districts • {insights.kpis.cropCount} crops
+          </span>
+        </div>
+      </div>
+
+      {insights.kpis.recordCount === 0 ? (
+        <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-10 text-center space-y-3">
+          <Filter className="w-8 h-8 text-stone-400 mx-auto" />
+          <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+            No records match the current filter selection
+          </h4>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            Adjust the State, Crop, District, or Year filter above to inspect available agricultural data.
+          </p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Chart 1: State-wise and District-wise Crop Production */}
               <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">

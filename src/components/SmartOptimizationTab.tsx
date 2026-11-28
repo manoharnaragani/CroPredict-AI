@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Sliders,
   Cpu,
   Layers,
   Sparkles,
@@ -11,21 +10,16 @@ import {
   Target,
   BarChart2,
   Download,
-  Info,
-  RefreshCw,
   Zap,
 } from 'lucide-react';
 import { LanguageCode } from '../types/index.ts';
 import smartOptData from '../models/optimization/smart_optimization_results.json';
-import { t } from '../utils/i18n.ts';
 
 interface SmartOptimizationTabProps {
   lang?: LanguageCode;
 }
 
-export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
-  lang = 'en',
-}) => {
+export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = () => {
   const [optData, setOptData] = useState(smartOptData);
   const [activeModel, setActiveModel] = useState<'yield' | 'disease'>('yield');
   const [simulatedExcluded, setSimulatedExcluded] = useState<string[]>([]);
@@ -122,6 +116,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleDownloadReport}
               className="px-3.5 py-2 bg-white text-emerald-900 hover:bg-emerald-50 rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >

@@ -9,6 +9,7 @@ import { DiseaseDetectionTab } from './components/DiseaseDetectionTab.tsx';
 import { SoilHealthTab } from './components/SoilHealthTab.tsx';
 import { RecommendationsTab } from './components/RecommendationsTab.tsx';
 import { SmartOptimizationTab } from './components/SmartOptimizationTab.tsx';
+import { GuideMeTab } from './components/GuideMeTab.tsx';
 import {
   LanguageCode,
   ModelEndpointConfig,
@@ -38,6 +39,7 @@ const VALID_SECTIONS: NavigationSection[] = [
   'soil',
   'recommendations',
   'optimization',
+  'guide',
 ];
 
 function getInitialSection(): NavigationSection {
@@ -346,6 +348,10 @@ export default function App() {
 
           {currentSection === 'optimization' && (
             <SmartOptimizationTab lang={language} />
+          )}
+
+          {currentSection === 'guide' && (
+            <GuideMeTab onNavigate={handleNavigation} />
           )}
         </main>
 

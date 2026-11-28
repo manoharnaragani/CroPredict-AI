@@ -78,6 +78,46 @@ function getRecordProduction(r: YieldRecord): number {
   return r.yieldTonnesPerHa;
 }
 
+export interface StateCropRegionRank {
+  name: string;
+  parentLabel: string;
+  totalProductionTonnes: number;
+  totalAreaHa: number;
+  avgYieldTonnesPerHa: number;
+  peakYieldTonnesPerHa: number;
+  recordCount: number;
+}
+
+export interface SeasonInsightBreakdown {
+  season: string;
+  totalProductionTonnes: number;
+  avgYieldTonnesPerHa: number;
+  sharePct: number;
+  recordCount: number;
+}
+
+export interface StateCropSpotlight {
+  hasData: boolean;
+  scope: 'state-crop' | 'state-only' | 'crop-only' | 'all-india';
+  state: string;
+  crop: string;
+  recordCount: number;
+  totalProductionTonnes: number;
+  totalAreaHa: number;
+  avgYieldTonnesPerHa: number;
+  peakYieldTonnesPerHa: number;
+  topLocationLabel: string;
+  nationalCropAvgYield: number | null;
+  vsNationalPct: number | null;
+  stateCropProductionRank: number | null;
+  stateCropTotalCrops: number | null;
+  predictedYieldTonnesPerHa: number | null;
+  topSubRegions: StateCropRegionRank[];
+  seasonBreakdown: SeasonInsightBreakdown[];
+  availableCropsInState: string[];
+  highlights: string[];
+}
+
 export function getInsightFilterOptions(
   records: YieldRecord[],
   selectedState: string = 'All'
@@ -93,15 +133,16 @@ export function getInsightFilterOptions(
   const yearsSet = new Set<number>();
 
   for (const r of records) {
-    if (r.crop) cropsSet.add(r.crop);
     if (r.state) statesSet.add(r.state);
     if (r.year) yearsSet.add(r.year);
 
+    if (r.crop && (selectedState === 'All' || r.state === selectedState)) {
+      cropsSet.add(r.crop);
+    }
+
     const distName = r.district || r.region;
-    if (distName) {
-      if (selectedState === 'All' || r.state === selectedState) {
-        districtsSet.add(distName);
-      }
+    if (distName && (selectedState === 'All' || r.state === selectedState)) {
+      districtsSet.add(distName);
     }
   }
 
@@ -326,5 +367,276 @@ export function computeAgriculturalInsights(
     cropYieldComparison,
     yearlyProductionTrends,
     actualVsPredicted,
+  };
+}
+
+export function buildStateCropSpotlightInsights(
+  records: YieldRecord[],
+  selectedState: string,
+  selectedCrop: string,
+  soil?: SoilData,
+  weather?: WeatherData | null
+): StateCropSpotlight {
+  const scope: StateCropSpotlight['scope'] =
+    selectedState !== 'All' && selectedCrop !== 'All'
+      ? 'state-crop'
+      : selectedState !== 'All'
+      ? 'state-only'
+      : selectedCrop !== 'All'
+      ? 'crop-only'
+      : 'all-india';
+
+  const matching = records.filter(r => {
+    if (selectedState !== 'All' && r.state !== selectedState) return false;
+    if (selectedCrop !== 'All' && r.crop !== selectedCrop) return false;
+    return true;
+  });
+
+  const availableCropsInStateSet = new Set<string>();
+  const stateCropProdMap = new Map<string, number>();
+
+  if (selectedState !== 'All') {
+    for (const r of records) {
+      if (r.state !== selectedState) continue;
+      if (r.crop) {
+        availableCropsInStateSet.add(r.crop);
+        stateCropProdMap.set(r.crop, (stateCropProdMap.get(r.crop) || 0) + getRecordProduction(r));
+      }
+    }
+  }
+
+  const availableCropsInState = Array.from(availableCropsInStateSet).sort();
+
+  if (matching.length === 0) {
+    return {
+      hasData: false,
+      scope,
+      state: selectedState,
+      crop: selectedCrop,
+      recordCount: 0,
+      totalProductionTonnes: 0,
+      totalAreaHa: 0,
+      avgYieldTonnesPerHa: 0,
+      peakYieldTonnesPerHa: 0,
+      topLocationLabel: 'N/A',
+      nationalCropAvgYield: null,
+      vsNationalPct: null,
+      stateCropProductionRank: null,
+      stateCropTotalCrops: availableCropsInState.length || null,
+      predictedYieldTonnesPerHa: null,
+      topSubRegions: [],
+      seasonBreakdown: [],
+      availableCropsInState,
+      highlights: [
+        selectedState !== 'All' && selectedCrop !== 'All'
+          ? `No dataset records found for ${selectedCrop} in ${selectedState}. Select one of the available crops in ${selectedState} to inspect insights.`
+          : 'No dataset records matched your current State and Crop selection.',
+      ],
+    };
+  }
+
+  let totalProductionTonnes = 0;
+  let totalAreaHa = 0;
+  let yieldSum = 0;
+  let peakYield = -Infinity;
+  let topLocationLabel = 'N/A';
+
+  const subRegionMap = new Map<
+    string,
+    { parentLabel: string; prod: number; area: number; yieldSum: number; maxYield: number; count: number }
+  >();
+  const seasonMap = new Map<string, { prod: number; yieldSum: number; count: number }>();
+
+  for (const r of matching) {
+    const prod = getRecordProduction(r);
+    const area = r.areaHa || 0;
+    totalProductionTonnes += prod;
+    totalAreaHa += area;
+    yieldSum += r.yieldTonnesPerHa;
+
+    const locationParts = [r.subdistrict, r.district || r.region, r.state].filter(Boolean);
+    const locLabel = locationParts.slice(0, 2).join(', ') || r.state || 'Region';
+
+    if (r.yieldTonnesPerHa > peakYield) {
+      peakYield = r.yieldTonnesPerHa;
+      topLocationLabel = locLabel;
+    }
+
+    const subKey =
+      selectedState === 'All'
+        ? r.state || 'Unknown'
+        : r.subdistrict || r.district || r.region || r.state || 'Unknown';
+    const parentLabel =
+      selectedState === 'All' ? `${r.district || r.region || 'Statewide'}` : r.district || r.state || '';
+
+    const sub = subRegionMap.get(subKey) || {
+      parentLabel,
+      prod: 0,
+      area: 0,
+      yieldSum: 0,
+      maxYield: 0,
+      count: 0,
+    };
+    sub.prod += prod;
+    sub.area += area;
+    sub.yieldSum += r.yieldTonnesPerHa;
+    sub.maxYield = Math.max(sub.maxYield, r.yieldTonnesPerHa);
+    sub.count += 1;
+    subRegionMap.set(subKey, sub);
+
+    const seasonName = r.season || 'Annual';
+    const sea = seasonMap.get(seasonName) || { prod: 0, yieldSum: 0, count: 0 };
+    sea.prod += prod;
+    sea.yieldSum += r.yieldTonnesPerHa;
+    sea.count += 1;
+    seasonMap.set(seasonName, sea);
+  }
+
+  const avgYieldTonnesPerHa = Math.round((yieldSum / matching.length) * 100) / 100;
+  const peakYieldTonnesPerHa = Math.round(peakYield * 100) / 100;
+
+  let nationalCropAvgYield: number | null = null;
+  let vsNationalPct: number | null = null;
+  if (selectedCrop !== 'All') {
+    const nationalRows = records.filter(r => r.crop === selectedCrop);
+    if (nationalRows.length > 0) {
+      const natAvg =
+        nationalRows.reduce((acc, r) => acc + r.yieldTonnesPerHa, 0) / nationalRows.length;
+      nationalCropAvgYield = Math.round(natAvg * 100) / 100;
+      if (selectedState !== 'All' && natAvg > 0) {
+        vsNationalPct = Math.round(((avgYieldTonnesPerHa - natAvg) / natAvg) * 1000) / 10;
+      }
+    }
+  }
+
+  let stateCropProductionRank: number | null = null;
+  let stateCropTotalCrops: number | null = null;
+  if (selectedState !== 'All' && stateCropProdMap.size > 0) {
+    stateCropTotalCrops = stateCropProdMap.size;
+    if (selectedCrop !== 'All') {
+      const ranked = Array.from(stateCropProdMap.entries()).sort((a, b) => b[1] - a[1]);
+      const idx = ranked.findIndex(([c]) => c === selectedCrop);
+      stateCropProductionRank = idx >= 0 ? idx + 1 : null;
+    }
+  }
+
+  const topSubRegions: StateCropRegionRank[] = Array.from(subRegionMap.entries())
+    .map(([name, d]) => ({
+      name,
+      parentLabel: d.parentLabel,
+      totalProductionTonnes: Math.round(d.prod),
+      totalAreaHa: Math.round(d.area),
+      avgYieldTonnesPerHa: Math.round((d.yieldSum / d.count) * 100) / 100,
+      peakYieldTonnesPerHa: Math.round(d.maxYield * 100) / 100,
+      recordCount: d.count,
+    }))
+    .sort((a, b) => b.totalProductionTonnes - a.totalProductionTonnes)
+    .slice(0, 6);
+
+  const seasonBreakdown: SeasonInsightBreakdown[] = Array.from(seasonMap.entries())
+    .map(([season, d]) => ({
+      season,
+      totalProductionTonnes: Math.round(d.prod),
+      avgYieldTonnesPerHa: Math.round((d.yieldSum / d.count) * 100) / 100,
+      sharePct:
+        totalProductionTonnes > 0 ? Math.round((d.prod / totalProductionTonnes) * 1000) / 10 : 0,
+      recordCount: d.count,
+    }))
+    .sort((a, b) => b.totalProductionTonnes - a.totalProductionTonnes);
+
+  let predictedYieldTonnesPerHa: number | null = null;
+  if (selectedCrop !== 'All') {
+    const mappedCrop = mapToSupportedPredictionCrop(selectedCrop);
+    if (mappedCrop) {
+      const activeSoil = soil || { pH: 6.8, nitrogen: 340, phosphorus: 18, potassium: 210 };
+      const activeTemp = weather?.temperature ?? 28.0;
+      const prediction = runLocalYieldInference({
+        crop: mappedCrop,
+        region: selectedState !== 'All' ? selectedState : 'India',
+        season: seasonBreakdown[0]?.season || 'Kharif',
+        soil_pH: activeSoil.pH,
+        soil_N: activeSoil.nitrogen,
+        soil_P: activeSoil.phosphorus,
+        soil_K: activeSoil.potassium,
+        avg_temperature: activeTemp,
+        rainfall_mm: 650,
+        ndvi: 0.68,
+        farmAreaAcres: 2.5,
+      });
+      predictedYieldTonnesPerHa = prediction.predictedYieldTonnesPerHa;
+    }
+  }
+
+  const highlights: string[] = [];
+  if (scope === 'state-crop') {
+    if (vsNationalPct !== null && nationalCropAvgYield !== null) {
+      const direction = vsNationalPct >= 0 ? 'above' : 'below';
+      highlights.push(
+        `${selectedState} averages ${avgYieldTonnesPerHa} t/ha for ${selectedCrop}, which is ${Math.abs(vsNationalPct)}% ${direction} the all-India dataset benchmark (${nationalCropAvgYield} t/ha).`
+      );
+    }
+    if (topSubRegions.length > 0) {
+      const top = topSubRegions[0];
+      highlights.push(
+        `${top.name} leads output in ${selectedState} with ${top.totalProductionTonnes.toLocaleString()} tonnes and ${top.avgYieldTonnesPerHa} t/ha average yield (peak ${peakYieldTonnesPerHa} t/ha at ${topLocationLabel}).`
+      );
+    }
+    if (seasonBreakdown.length > 0) {
+      const topSeason = seasonBreakdown[0];
+      highlights.push(
+        `${topSeason.season} accounts for ${topSeason.sharePct}% of recorded ${selectedCrop} production in ${selectedState}${
+          predictedYieldTonnesPerHa !== null
+            ? `, with ${predictedYieldTonnesPerHa} t/ha expected under active soil & weather settings`
+            : ''
+        }.`
+      );
+    }
+  } else if (scope === 'state-only') {
+    const rankedCrops = Array.from(stateCropProdMap.entries()).sort((a, b) => b[1] - a[1]);
+    if (rankedCrops.length > 0) {
+      highlights.push(
+        `${selectedState} covers ${availableCropsInState.length} recorded crop${availableCropsInState.length === 1 ? '' : 's'}, led by ${rankedCrops[0][0]} (${Math.round(rankedCrops[0][1]).toLocaleString()} tonnes).`
+      );
+    }
+    if (topSubRegions.length > 0) {
+      highlights.push(
+        `${topSubRegions[0].name} recorded the highest combined volume (${topSubRegions[0].totalProductionTonnes.toLocaleString()} tonnes), with peak field productivity at ${topLocationLabel} (${peakYieldTonnesPerHa} t/ha).`
+      );
+    }
+  } else if (scope === 'crop-only') {
+    if (topSubRegions.length > 0) {
+      highlights.push(
+        `${topSubRegions[0].name} leads recorded ${selectedCrop} production at ${topSubRegions[0].totalProductionTonnes.toLocaleString()} tonnes (${topSubRegions[0].avgYieldTonnesPerHa} t/ha avg).`
+      );
+    }
+    highlights.push(
+      `National average for ${selectedCrop} is ${avgYieldTonnesPerHa} t/ha, peaking at ${peakYieldTonnesPerHa} t/ha in ${topLocationLabel}.`
+    );
+  } else {
+    highlights.push(
+      `Dataset spans ${subRegionMap.size} states and territories. Select a State and Crop above to inspect local productivity benchmarks, top districts, and seasonal output.`
+    );
+  }
+
+  return {
+    hasData: true,
+    scope,
+    state: selectedState,
+    crop: selectedCrop,
+    recordCount: matching.length,
+    totalProductionTonnes: Math.round(totalProductionTonnes),
+    totalAreaHa: Math.round(totalAreaHa),
+    avgYieldTonnesPerHa,
+    peakYieldTonnesPerHa,
+    topLocationLabel,
+    nationalCropAvgYield,
+    vsNationalPct,
+    stateCropProductionRank,
+    stateCropTotalCrops,
+    predictedYieldTonnesPerHa,
+    topSubRegions,
+    seasonBreakdown,
+    availableCropsInState,
+    highlights,
   };
 }

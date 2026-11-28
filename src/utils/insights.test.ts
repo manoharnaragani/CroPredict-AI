@@ -6,6 +6,7 @@ import {
   getRecommendedFertilizerDose,
 } from './soil.ts';
 import {
+  buildStateCropSpotlightInsights,
   computeAgriculturalInsights,
   filterInsightRecords,
   getInsightFilterOptions,
@@ -106,4 +107,38 @@ test('insights analytics compute genuine state, district, crop, year, and actual
   assert.ok(summary.yearlyProductionTrends.length >= 2);
   assert.ok(summary.actualVsPredicted.length > 0);
   assert.ok(summary.actualVsPredicted.every(p => p.predictedYieldTonnesPerHa > 0));
+});
+
+test('state-crop selector options and spotlight insights work for valid, partial, and empty selections', () => {
+  const records = parseCSV(DEFAULT_HISTORICAL_YIELD_CSV);
+  const soil = { pH: 6.8, nitrogen: 340, phosphorus: 18, potassium: 210 };
+
+  const punjabOptions = getInsightFilterOptions(records, 'Punjab');
+  assert.deepEqual(punjabOptions.crops, ['Cotton', 'Rice (Paddy)', 'Wheat']);
+
+  const stateCrop = buildStateCropSpotlightInsights(
+    records,
+    'Karnataka',
+    'Sugarcane',
+    soil,
+    null
+  );
+  assert.equal(stateCrop.hasData, true);
+  assert.equal(stateCrop.scope, 'state-crop');
+  assert.ok(stateCrop.totalProductionTonnes > 0);
+  assert.ok(stateCrop.peakYieldTonnesPerHa >= 85);
+  assert.ok(stateCrop.topSubRegions.length > 0);
+  assert.ok(stateCrop.seasonBreakdown.some(s => s.season === 'Whole Year'));
+  assert.ok(typeof stateCrop.predictedYieldTonnesPerHa === 'number');
+  assert.ok(stateCrop.highlights.length >= 2);
+
+  const cropOnly = buildStateCropSpotlightInsights(records, 'All', 'Rice (Paddy)', soil, null);
+  assert.equal(cropOnly.hasData, true);
+  assert.equal(cropOnly.scope, 'crop-only');
+  assert.ok(cropOnly.topSubRegions.some(r => r.name === 'Punjab' || r.name === 'West Bengal'));
+
+  const mismatched = buildStateCropSpotlightInsights(records, 'Punjab', 'Sugarcane', soil, null);
+  assert.equal(mismatched.hasData, false);
+  assert.deepEqual(mismatched.availableCropsInState, ['Cotton', 'Rice (Paddy)', 'Wheat']);
+  assert.equal(mismatched.avgYieldTonnesPerHa, 0);
 });

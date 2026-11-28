@@ -85,6 +85,8 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
         return t('navRecommendations', currentLanguage);
       case 'optimization':
         return t('navSmartOptimization', currentLanguage);
+      case 'guide':
+        return t('navGuideMe', currentLanguage);
       default:
         return 'CroPredict AI';
     }

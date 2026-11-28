@@ -39,6 +39,7 @@ export interface TranslationDictionary {
   navSoilHealth: string;
   navRecommendations: string;
   navSmartOptimization: string;
+  navGuideMe: string;
   navSettings: string;
   // Weather
   useCurrentLocation: string;
@@ -149,6 +150,7 @@ export const ENGLISH_TRANSLATIONS: TranslationDictionary = {
   navSoilHealth: 'Soil Health',
   navRecommendations: 'Crop Recommendations',
   navSmartOptimization: 'Smart Optimization',
+  navGuideMe: 'Guide Me',
   navSettings: 'Settings',
   useCurrentLocation: 'Use current location',
   weatherTitle: 'Live Local Weather',
@@ -262,6 +264,7 @@ export const TRANSLATIONS_MAP: Record<LanguageCode, TranslationDictionary> = {
     navSoilHealth: 'मृदा स्वास्थ्य',
     navRecommendations: 'कृषि सलाह',
     navSmartOptimization: 'स्मार्ट अनुकूलन',
+    navGuideMe: 'वेबसाइट गाइड',
     navSettings: 'सेटिंग्स',
     useCurrentLocation: 'वर्तमान स्थान का उपयोग करें',
     weatherTitle: 'लाइव स्थानीय मौसम',
