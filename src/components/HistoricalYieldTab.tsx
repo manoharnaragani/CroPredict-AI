@@ -477,8 +477,8 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
                 <FileCheck className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-                  Nationwide Official Government Agricultural Datasets & Coverage Gap Audit
+                <h4 className="text-sm font-semibold text-stone-900 dark:text-white">
+                  Government Agricultural Datasets & Coverage Summary
                 </h4>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Imported from Ministry of Agriculture & Farmers Welfare (GoI), DES Karnataka, DAC&FW, and IMD
@@ -579,9 +579,9 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
             {/* Card A: Taluk Result (if available) */}
             {talukComparison.hasTalukData && talukComparison.talukRecord && (
               <div className="bg-white dark:bg-stone-900 border-2 border-emerald-500/80 dark:border-emerald-500/60 rounded-xl p-4 sm:p-5 shadow-xs relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-bl-lg uppercase tracking-wider flex items-center gap-1">
+                <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[11px] font-medium px-2.5 py-1 rounded-bl-lg flex items-center gap-1">
                   <Layers className="w-3 h-3" />
-                  Geographic Level: {talukComparison.talukRecord.geographicLevel}
+                  Level: {talukComparison.talukRecord.geographicLevel}
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
@@ -593,12 +593,12 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
                   <span>{talukComparison.talukRecord.district} District</span>
                 </div>
 
-                <h4 className="text-base font-bold text-stone-900 dark:text-white">
+                <h4 className="text-base font-semibold text-stone-900 dark:text-white">
                   {talukComparison.talukRecord.crop} Yield
                 </h4>
 
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-emerald-700 dark:text-emerald-400">
+                  <span className="text-3xl sm:text-4xl font-bold text-emerald-700 dark:text-emerald-400">
                     {talukComparison.talukRecord.yieldTonnesPerHa}
                   </span>
                   <span className="text-sm font-semibold text-stone-600 dark:text-stone-300">
@@ -653,9 +653,9 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
                     : 'border-stone-200 dark:border-stone-800'
                 }`}
               >
-                <div className="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-bl-lg uppercase tracking-wider flex items-center gap-1">
+                <div className="absolute top-0 right-0 bg-blue-600 text-white text-[11px] font-medium px-2.5 py-1 rounded-bl-lg flex items-center gap-1">
                   <Building2 className="w-3 h-3" />
-                  Geographic Level: District
+                  Level: District
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400 mb-1">
@@ -665,7 +665,7 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
                   <span>{talukComparison.districtAverage.state}</span>
                 </div>
 
-                <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                   <span>{t('districtAverage', lang)}</span>
                   <span className="text-xs font-normal text-stone-500">
                     ({talukComparison.districtAverage.crop})
@@ -673,7 +673,7 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
                 </h4>
 
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-blue-700 dark:text-blue-400">
+                  <span className="text-3xl sm:text-4xl font-bold text-blue-700 dark:text-blue-400">
                     {talukComparison.districtAverage.avgYieldTonnesPerHa}
                   </span>
                   <span className="text-sm font-semibold text-stone-600 dark:text-stone-300">
@@ -722,10 +722,10 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 transition-colors">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 gap-2">
           <div>
-            <h4 className="text-base font-bold text-stone-900 dark:text-white">
+            <h4 className="text-base font-semibold text-stone-900 dark:text-white">
               {chartViewMode === 'trend'
-                ? `Year-over-Year Yield Progression: ${selectedCrop} (${lgdSelection.districtName || 'All Districts'})`
-                : `Taluk & Sub-Regional Yield Comparison: ${selectedCrop}`}
+                ? `Yearly Yield Trend: ${selectedCrop} (${lgdSelection.districtName || 'All Districts'})`
+                : `Regional Yield Comparison: ${selectedCrop}`}
             </h4>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Metric: Yield in Tonnes per Hectare (t/ha) • Verified Official Statistics
@@ -911,8 +911,8 @@ export const HistoricalYieldTab: React.FC<HistoricalYieldTabProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 overflow-hidden transition-colors">
         <div className="px-4 py-3 bg-stone-50 dark:bg-stone-800 border-b border-stone-200 dark:border-stone-700 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-stone-700 dark:text-stone-200 uppercase tracking-wider">
-              Official Records Register ({filteredRecords.length} records)
+            <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+              Historical Yield Records ({filteredRecords.length} records)
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">
               Ministry of Agriculture / DES Karnataka

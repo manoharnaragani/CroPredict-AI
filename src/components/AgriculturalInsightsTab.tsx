@@ -173,9 +173,9 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-stone-100 dark:border-stone-800">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <span>Agricultural Insights Dashboard</span>
+                <span>Agricultural Insights</span>
               </h3>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
@@ -187,9 +187,9 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
         {/* Interactive Data Slicers */}
         <div className="mt-4 pt-1">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                Interactive Data Slicers
+                Filter Data
               </span>
               {hasActiveFilters && (
                 <button
@@ -302,11 +302,11 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
       {/* 4 Summary KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-emerald-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
                 Total Production
               </span>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                   {formatCompactNumber(insights.kpis.totalProductionTonnes)}
                 </span>
                 <span className="text-xs font-semibold text-stone-500">Tonnes</span>
@@ -317,11 +317,11 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
             </div>
 
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-teal-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
                 Cultivated Area
               </span>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                   {formatCompactNumber(insights.kpis.totalAreaHa)}
                 </span>
                 <span className="text-xs font-semibold text-stone-500">Ha</span>
@@ -332,11 +332,11 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
             </div>
 
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-amber-500">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
                 Average Crop Yield
               </span>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                   {insights.kpis.avgYieldTonnesPerHa}
                 </span>
                 <span className="text-xs font-semibold text-stone-500">t / ha</span>
@@ -347,11 +347,11 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
             </div>
 
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs border-l-4 border-l-blue-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+              <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
                 Geographic Coverage
               </span>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                   {insights.kpis.stateCount}
                 </span>
                 <span className="text-xs font-semibold text-stone-500">States / UTs</span>
@@ -365,7 +365,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
           {insights.kpis.recordCount === 0 ? (
             <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-10 text-center space-y-3">
               <Filter className="w-8 h-8 text-stone-400 mx-auto" />
-              <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+              <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
                 No records match the current filter selection
               </h4>
               <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -374,7 +374,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -385,7 +385,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-stone-800">
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-1.5">
                       <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>
                         {geoLevelView === 'state'
@@ -508,7 +508,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-stone-800">
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-1.5">
                       <Sprout className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                       <span>Crop-wise Historical Yield Comparison</span>
                     </h4>
@@ -591,7 +591,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       <span>Year-wise Agricultural Production Trends</span>
                     </h4>
@@ -743,7 +743,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
               <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-stone-800">
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-1.5">
                       <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>Actual vs Predicted Crop Yield (t/ha)</span>
                     </h4>

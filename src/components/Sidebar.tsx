@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Sprout className="w-5 h-5 text-emerald-100" />
             </div>
             <div>
-              <span className="text-lg font-extrabold tracking-tight text-white block">
+              <span className="text-lg font-bold tracking-tight text-white block">
                 {t('appName', lang)}
               </span>
               <span className="text-[10px] text-emerald-400 font-medium block">
@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Clean Farmer-Friendly Advisory Status Footer */}
         <div className="p-3 m-3 rounded-xl bg-stone-800/80 dark:bg-stone-900 border border-stone-700/60 text-xs shrink-0 space-y-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] text-stone-400 font-bold uppercase tracking-wider">
+            <span className="text-[11px] text-stone-300 font-medium">
               Field Advisory Tools
             </span>
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">

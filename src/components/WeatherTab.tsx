@@ -314,11 +314,11 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
           {/* Temperature */}
           <div className="bg-gradient-to-br from-amber-50 to-orange-50/60 dark:from-stone-900 dark:to-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-4">
             <div className="flex items-center justify-between text-amber-800 dark:text-amber-400">
-              <span className="text-xs font-medium uppercase tracking-wider">{t('temperature', lang)}</span>
+              <span className="text-xs font-medium">{t('temperature', lang)}</span>
               <Thermometer className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-stone-900 dark:text-white">
+              <span className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-white">
                 {weather.temperature}
               </span>
               <span className="text-lg font-semibold text-stone-600 dark:text-stone-400">°C</span>
@@ -331,11 +331,11 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
           {/* Humidity */}
           <div className="bg-gradient-to-br from-blue-50 to-cyan-50/60 dark:from-stone-900 dark:to-stone-900 border border-blue-200/80 dark:border-stone-800 rounded-xl p-4">
             <div className="flex items-center justify-between text-blue-800 dark:text-blue-400">
-              <span className="text-xs font-medium uppercase tracking-wider">{t('humidity', lang)}</span>
+              <span className="text-xs font-medium">{t('humidity', lang)}</span>
               <Droplets className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-stone-900 dark:text-white">
+              <span className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-white">
                 {weather.humidity}
               </span>
               <span className="text-lg font-semibold text-stone-600 dark:text-stone-400">%</span>
@@ -348,11 +348,11 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
           {/* Wind Speed */}
           <div className="bg-gradient-to-br from-teal-50 to-emerald-50/60 dark:from-stone-900 dark:to-stone-900 border border-teal-200/80 dark:border-stone-800 rounded-xl p-4">
             <div className="flex items-center justify-between text-teal-800 dark:text-teal-400">
-              <span className="text-xs font-medium uppercase tracking-wider">{t('wind', lang)}</span>
+              <span className="text-xs font-medium">{t('wind', lang)}</span>
               <Wind className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-stone-900 dark:text-white">
+              <span className="text-3xl sm:text-4xl font-bold text-stone-900 dark:text-white">
                 {weather.windSpeed}
               </span>
               <span className="text-lg font-semibold text-stone-600 dark:text-stone-400">km/h</span>
@@ -365,7 +365,7 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
           {/* Location & Last Updated */}
           <div className="bg-gradient-to-br from-emerald-50 to-green-50/60 dark:from-stone-900 dark:to-stone-900 border border-emerald-200/80 dark:border-stone-800 rounded-xl p-4">
             <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-400">
-              <span className="text-xs font-medium uppercase tracking-wider">{t('farmArea', lang)}</span>
+              <span className="text-xs font-medium">{t('farmArea', lang)}</span>
               <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div className="mt-2">
@@ -385,7 +385,7 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 transition-colors">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-stone-100 dark:border-stone-800">
           <div>
-            <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
               <CloudSun className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               {t('hourlyForecast', lang)}
             </h3>

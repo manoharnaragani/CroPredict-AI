@@ -154,7 +154,7 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 transition-colors">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-white flex items-center gap-2">
               <Droplets className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               {t('soilHealthTitle', lang)}
             </h3>
@@ -240,8 +240,8 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
       {/* Step 1: Soil Test Readings (4 Parameter Inputs) */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-            Step 1 • Soil Test Readings (Soil Health Card Inputs)
+          <span className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+            Step 1: Soil Test Readings
           </span>
           <span className="text-[11px] text-stone-500 dark:text-stone-400">
             Adjust sliders or type values from your lab report
@@ -252,7 +252,7 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
           {/* pH Card */}
           <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 space-y-2.5 transition-colors">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                 {t('soilReaction', lang)}
               </span>
               <span
@@ -304,7 +304,7 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
           {/* Nitrogen (N) Card */}
           <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 space-y-2.5 transition-colors">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider flex items-center gap-1">
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
                 <Leaf className="w-3.5 h-3.5 text-emerald-600" /> {t('nitrogen', lang)}
               </span>
               <span
@@ -361,7 +361,7 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
           {/* Phosphorus (P) Card */}
           <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 space-y-2.5 transition-colors">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider flex items-center gap-1">
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-amber-600" /> {t('phosphorus', lang)}
               </span>
               <span
@@ -418,7 +418,7 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
           {/* Potassium (K) Card */}
           <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 space-y-2.5 transition-colors">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider flex items-center gap-1">
+              <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-teal-600" /> {t('potassium', lang)}
               </span>
               <span
@@ -479,8 +479,8 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
         <div className="lg:col-span-2 bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-5 space-y-3 transition-colors">
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h4 className="font-bold text-sm sm:text-base text-stone-900 dark:text-white">
-              Soil Fertility Diagnosis (Deficiencies & Excesses)
+            <h4 className="font-semibold text-sm sm:text-base text-stone-900 dark:text-white">
+              Soil Fertility Summary (Deficiencies & Excesses)
             </h4>
           </div>
           <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
@@ -534,9 +534,9 @@ export const SoilHealthTab: React.FC<SoilHealthTabProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-5 space-y-5 transition-colors">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
           <div>
-            <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
               <Calculator className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              Step 2 • Fertilizer Quantity & Crop Application Calculator
+              Step 2: Fertilizer Quantity Calculator
             </h4>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
               Select your target crop and farm area to see recommended Urea, DAP & MOP rates, or adjust the fertilizer quantities below to calculate total field bags and nutrient supply.

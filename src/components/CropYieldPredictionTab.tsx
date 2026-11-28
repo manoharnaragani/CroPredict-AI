@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   TrendingUp,
   Settings,
@@ -12,9 +12,18 @@ import {
   AlertTriangle,
   Scale,
   Sprout,
+  LineChart,
 } from 'lucide-react';
-import { LanguageCode, ModelEndpointConfig, SoilData, WeatherData, YieldPredictionResult } from '../types/index.ts';
+import {
+  LanguageCode,
+  ModelEndpointConfig,
+  SoilData,
+  WeatherData,
+  YieldPredictionResult,
+  YieldRecord,
+} from '../types/index.ts';
 import { executeYieldPipeline } from '../utils/pipeline.ts';
+import { buildYieldPredictionTrendData } from '../utils/charts.ts';
 import { t } from '../utils/i18n.ts';
 
 interface CropYieldPredictionTabProps {
@@ -22,6 +31,7 @@ interface CropYieldPredictionTabProps {
   onUpdateConfig?: (updated: ModelEndpointConfig) => void;
   currentSoil: SoilData;
   currentWeather: WeatherData | null;
+  yieldRecords?: YieldRecord[];
   onOpenSettings: () => void;
   onOpenPipelineInfo?: () => void;
   lang?: LanguageCode;
@@ -32,6 +42,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   onUpdateConfig,
   currentSoil,
   currentWeather,
+  yieldRecords = [],
   onOpenSettings,
   lang = 'en',
 }) => {
@@ -45,13 +56,45 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   const [soilP, setSoilP] = useState<number>(currentSoil.phosphorus || 18);
   const [soilK, setSoilK] = useState<number>(currentSoil.potassium || 210);
   const [temperature, setTemperature] = useState<number>(currentWeather?.temperature || 28.5);
-  const [rainfallMm, setRainfallMm] = useState<number>(180);
-  const [ndvi, setNdvi] = useState<number>(0.68);
+  const [rainfallMm, setRainfallMm] = useState<number>(780);
+  const [ndvi, setNdvi] = useState<number>(0.62);
 
   // Execution state
   const [loading, setLoading] = useState<boolean>(false);
   const [executionResult, setExecutionResult] = useState<YieldPredictionResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; details?: string; isError: boolean } | null>(null);
+  const [sensitivityMetric, setSensitivityMetric] = useState<'rainfall' | 'nitrogen'>('rainfall');
+
+  const trendBundle = useMemo(() => {
+    if (!executionResult) return null;
+    return buildYieldPredictionTrendData(yieldRecords, executionResult, {
+      crop,
+      region,
+      season,
+      soilPH,
+      soilN,
+      soilP,
+      soilK,
+      temperature,
+      rainfallMm,
+      ndvi,
+      farmAreaAcres,
+    });
+  }, [
+    executionResult,
+    yieldRecords,
+    crop,
+    region,
+    season,
+    soilPH,
+    soilN,
+    soilP,
+    soilK,
+    temperature,
+    rainfallMm,
+    ndvi,
+    farmAreaAcres,
+  ]);
 
   const isYieldConnected = endpointConfig.verifiedConnections?.yield?.isConnected === true;
 
@@ -114,7 +157,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
       <div className="bg-gradient-to-r from-emerald-900 to-teal-950 dark:from-emerald-950 dark:to-stone-900 text-white rounded-xl p-4 sm:p-5 shadow-xs border border-emerald-800 dark:border-stone-800">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-emerald-300" />
               <span>{t('navYieldPrediction', lang)}</span>
             </h3>
@@ -124,7 +167,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {isYieldConnected ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-900/90 text-emerald-300 border border-emerald-600 rounded-lg text-xs font-bold shadow-xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-900/90 text-emerald-300 border border-emerald-600 rounded-lg text-xs font-semibold shadow-xs">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Service Ready</span>
               </span>
@@ -132,7 +175,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5 text-amber-400" />
                 <span>{t('modelOrDataRequired', lang)}</span>
@@ -148,7 +191,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
         <div className="lg:col-span-7 bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 transition-colors">
           <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Farm, Soil & Weather Details
               </h4>
@@ -430,7 +473,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
+                  <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">
                     Expected Harvest Estimate
                   </span>
                 </div>
@@ -443,14 +486,14 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 dark:from-emerald-950/60 dark:to-stone-900 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 text-center flex flex-col justify-between">
                   <div>
-                    <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider block">
+                    <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400 block">
                       {t('predictedYield', lang)}
                     </span>
                     <div className="mt-1 flex items-baseline justify-center gap-1.5">
-                      <span className="text-3xl sm:text-4xl font-black text-emerald-900 dark:text-white">
+                      <span className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-white">
                         {executionResult.predictedYieldTonnesPerHa}
                       </span>
-                      <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                      <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                         {t('tonnesPerHa', lang)}
                       </span>
                     </div>
@@ -461,7 +504,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                   {executionResult.confidenceInterval && (
                     <div className="mt-2 inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-white/80 dark:bg-stone-800 rounded-full text-[11px] font-medium text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
                       <span>Range:</span>
-                      <span className="font-bold">
+                      <span className="font-semibold">
                         {executionResult.confidenceInterval[0]} - {executionResult.confidenceInterval[1]} t/ha
                       </span>
                     </div>
@@ -470,15 +513,15 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
 
                 <div className="bg-gradient-to-br from-teal-50 to-emerald-100/70 dark:from-teal-950/60 dark:to-stone-900 border border-teal-200 dark:border-teal-800 rounded-xl p-4 text-center flex flex-col justify-between">
                   <div>
-                    <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-400 uppercase tracking-wider block">
+                    <span className="text-xs font-medium text-teal-800 dark:text-teal-400 block">
                       Total Farm Harvest
                     </span>
                     <div className="mt-1 flex items-baseline justify-center gap-1.5">
-                      <span className="text-3xl sm:text-4xl font-black text-teal-900 dark:text-white">
+                      <span className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-white">
                         {executionResult.totalProductionTonnes ??
                           Math.round(executionResult.predictedYieldTonnesPerHa * farmAreaAcres * 0.404686 * 100) / 100}
                       </span>
-                      <span className="text-sm font-bold text-teal-700 dark:text-teal-400">
+                      <span className="text-sm font-semibold text-teal-700 dark:text-teal-400">
                         Tonnes
                       </span>
                     </div>
@@ -548,7 +591,7 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
           ) : !statusMessage?.isError ? (
             <div className="bg-stone-50 dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 rounded-xl p-8 text-center flex flex-col items-center justify-center min-h-[320px]">
               <Sprout className="w-10 h-10 text-emerald-600/70 mb-3" />
-              <h5 className="font-bold text-stone-700 dark:text-stone-300 text-sm">
+              <h5 className="font-semibold text-stone-700 dark:text-stone-300 text-sm">
                 Ready for Yield Estimation
               </h5>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs">
@@ -558,6 +601,470 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
           ) : null}
         </div>
       </div>
+
+      {/* Post-Prediction Yield Trend Graphs */}
+      {executionResult && trendBundle && (() => {
+        const pts = trendBundle.points;
+        const allY = pts.flatMap(p => [
+          p.yieldTonnesPerHa,
+          p.ciLow ?? p.yieldTonnesPerHa,
+          p.ciHigh ?? p.yieldTonnesPerHa,
+        ]);
+        if (trendBundle.historicalAvg !== null) allY.push(trendBundle.historicalAvg);
+        const minTrendY = Math.max(0, Math.min(...allY) * 0.78);
+        const maxTrendY = Math.max(minTrendY + 0.5, Math.max(...allY) * 1.12);
+
+        const chartW = 500;
+        const chartH = 210;
+        const padL = 48;
+        const padR = 24;
+        const padT = 24;
+        const padB = 34;
+        const plotW = chartW - padL - padR;
+        const plotH = chartH - padT - padB;
+        const innerPadL = 26;
+        const innerPadR = 16;
+        const xStart = padL + innerPadL;
+        const dataW = plotW - innerPadL - innerPadR;
+
+        const mapX = (idx: number, total: number) =>
+          total <= 1 ? xStart + dataW / 2 : xStart + (idx / (total - 1)) * dataW;
+        const mapY = (val: number) =>
+          padT + plotH - ((val - minTrendY) / (maxTrendY - minTrendY)) * plotH;
+
+        const historicalPts = pts.filter(p => p.kind === 'historical');
+        const predictedPt = pts[pts.length - 1];
+        const predIndex = pts.length - 1;
+
+        const sensList =
+          sensitivityMetric === 'rainfall'
+            ? trendBundle.rainfallSensitivity
+            : trendBundle.nitrogenSensitivity;
+        const sensVals = sensList.map(s => s.predictedYield);
+        const sMinRaw = Math.min(...sensVals);
+        const sMaxRaw = Math.max(...sensVals);
+        const sSpread = Math.max(0.25, (sMaxRaw - sMinRaw) * 0.45);
+        const minSensY = Math.max(0, sMinRaw - sSpread);
+        const maxSensY = sMaxRaw + sSpread;
+
+        const mapSensX = (idx: number) =>
+          sensList.length <= 1 ? xStart + dataW / 2 : xStart + (idx / (sensList.length - 1)) * dataW;
+        const mapSensY = (val: number) =>
+          padT + plotH - ((val - minSensY) / (maxSensY - minSensY)) * plotH;
+
+        const histAvgDiff =
+          trendBundle.historicalAvg !== null
+            ? Math.round((executionResult.predictedYieldTonnesPerHa - trendBundle.historicalAvg) * 100) / 100
+            : null;
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
+                  <LineChart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Yield Trend Graphs for {trendBundle.cropMatchedLabel}</span>
+                </h4>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  Compares your predicted harvest against previous recorded years and shows how yield changes with rainfall or nitrogen
+                </p>
+              </div>
+              {trendBundle.historicalAvg !== null && histAvgDiff !== null && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs">
+                  <span className="text-stone-600 dark:text-stone-300">
+                    Historical Avg: <b>{trendBundle.historicalAvg} t/ha</b>
+                  </span>
+                  <span className="text-stone-400">•</span>
+                  <span
+                    className={`font-semibold ${
+                      histAvgDiff >= 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-400'
+                    }`}
+                  >
+                    {histAvgDiff >= 0 ? `+${histAvgDiff}` : histAvgDiff} t/ha vs history
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Chart 1: Historical vs Predicted Trend */}
+              <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 space-y-3 transition-colors">
+                <div className="flex items-center justify-between pb-2 border-b border-stone-100 dark:border-stone-800">
+                  <div>
+                    <h5 className="text-sm font-semibold text-stone-900 dark:text-white">
+                      Historical vs. Predicted Yield Trend (t/ha)
+                    </h5>
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      Past dataset averages alongside your predicted yield and range
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] font-medium">
+                    <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" /> Historical
+                    </span>
+                    <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Predicted
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-stone-50/70 dark:bg-stone-800/40 rounded-lg p-2 border border-stone-100 dark:border-stone-800">
+                  <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-56 overflow-visible">
+                    <defs>
+                      <linearGradient id="yieldPredAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#059669" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#059669" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Horizontal Grid + Y Ticks */}
+                    {[0, 0.33, 0.66, 1].map((frac, idx) => {
+                      const val = minTrendY + frac * (maxTrendY - minTrendY);
+                      const y = mapY(val);
+                      return (
+                        <g key={idx}>
+                          <line
+                            x1={padL}
+                            y1={y}
+                            x2={chartW - padR}
+                            y2={y}
+                            stroke="currentColor"
+                            className="text-stone-200 dark:text-stone-700"
+                            strokeDasharray="3 3"
+                            strokeWidth="1"
+                          />
+                          <text
+                            x={padL - 6}
+                            y={y + 3.5}
+                            textAnchor="end"
+                            fontSize="10"
+                            fill="currentColor"
+                            className="text-stone-500 dark:text-stone-400"
+                          >
+                            {val.toFixed(1)}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Historical Average Reference Line */}
+                    {trendBundle.historicalAvg !== null && (
+                      <g>
+                        <line
+                          x1={padL}
+                          y1={mapY(trendBundle.historicalAvg)}
+                          x2={chartW - padR}
+                          y2={mapY(trendBundle.historicalAvg)}
+                          stroke="#94a3b8"
+                          strokeDasharray="5 4"
+                          strokeWidth="1.2"
+                        />
+                        <text
+                          x={chartW - padR}
+                          y={mapY(trendBundle.historicalAvg) - 5}
+                          textAnchor="end"
+                          fontSize="9.5"
+                          fontWeight="600"
+                          fill="#64748b"
+                        >
+                          Hist. Avg ({trendBundle.historicalAvg})
+                        </text>
+                      </g>
+                    )}
+
+                    {/* Area under historical points */}
+                    {historicalPts.length >= 2 && (
+                      <path
+                        d={`${historicalPts
+                          .map((p, i) => `${i === 0 ? 'M' : 'L'} ${mapX(i, pts.length)} ${mapY(p.yieldTonnesPerHa)}`)
+                          .join(' ')} L ${mapX(historicalPts.length - 1, pts.length)} ${padT + plotH} L ${mapX(0, pts.length)} ${padT + plotH} Z`}
+                        fill="url(#yieldPredAreaGrad)"
+                      />
+                    )}
+
+                    {/* Solid line connecting historical years */}
+                    {historicalPts.length >= 2 && (
+                      <path
+                        d={historicalPts
+                          .map((p, i) => `${i === 0 ? 'M' : 'L'} ${mapX(i, pts.length)} ${mapY(p.yieldTonnesPerHa)}`)
+                          .join(' ')}
+                        fill="none"
+                        stroke="#059669"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+
+                    {/* Dashed bridge from last historical point to Predicted point */}
+                    {historicalPts.length >= 1 && (
+                      <line
+                        x1={mapX(historicalPts.length - 1, pts.length)}
+                        y1={mapY(historicalPts[historicalPts.length - 1].yieldTonnesPerHa)}
+                        x2={mapX(predIndex, pts.length)}
+                        y2={mapY(predictedPt.yieldTonnesPerHa)}
+                        stroke="#d97706"
+                        strokeWidth="2.2"
+                        strokeDasharray="5 4"
+                      />
+                    )}
+
+                    {/* Confidence Interval Range Bar on Predicted Point */}
+                    {predictedPt.ciLow !== undefined && predictedPt.ciHigh !== undefined && (
+                      <g>
+                        <line
+                          x1={mapX(predIndex, pts.length)}
+                          y1={mapY(predictedPt.ciHigh)}
+                          x2={mapX(predIndex, pts.length)}
+                          y2={mapY(predictedPt.ciLow)}
+                          stroke="#f59e0b"
+                          strokeWidth="3"
+                          opacity="0.7"
+                        />
+                        <line
+                          x1={mapX(predIndex, pts.length) - 6}
+                          y1={mapY(predictedPt.ciHigh)}
+                          x2={mapX(predIndex, pts.length) + 6}
+                          y2={mapY(predictedPt.ciHigh)}
+                          stroke="#d97706"
+                          strokeWidth="2"
+                        />
+                        <line
+                          x1={mapX(predIndex, pts.length) - 6}
+                          y1={mapY(predictedPt.ciLow)}
+                          x2={mapX(predIndex, pts.length) + 6}
+                          y2={mapY(predictedPt.ciLow)}
+                          stroke="#d97706"
+                          strokeWidth="2"
+                        />
+                      </g>
+                    )}
+
+                    {/* Data Dots & Labels */}
+                    {pts.map((pt, idx) => {
+                      const cx = mapX(idx, pts.length);
+                      const cy = mapY(pt.yieldTonnesPerHa);
+                      const isPred = pt.kind === 'predicted';
+                      return (
+                        <g key={pt.label}>
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={isPred ? 6 : 4.2}
+                            fill={isPred ? '#f59e0b' : '#ffffff'}
+                            stroke={isPred ? '#b45309' : '#059669'}
+                            strokeWidth="2.5"
+                          />
+                          <text
+                            x={cx}
+                            y={cy - 10}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight={isPred ? '700' : '600'}
+                            fill="currentColor"
+                            className={
+                              isPred
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-stone-700 dark:text-stone-300'
+                            }
+                          >
+                            {pt.yieldTonnesPerHa}
+                          </text>
+                          <text
+                            x={cx}
+                            y={chartH - 10}
+                            textAnchor="middle"
+                            fontSize="10.5"
+                            fontWeight={isPred ? '700' : '500'}
+                            fill="currentColor"
+                            className={
+                              isPred
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-stone-600 dark:text-stone-400'
+                            }
+                          >
+                            {pt.label}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                {historicalPts.length === 0 && (
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    No prior year records matched {trendBundle.cropMatchedLabel} in the active CSV dataset; showing your predicted range.
+                  </p>
+                )}
+              </div>
+
+              {/* Chart 2: Input Sensitivity Trend */}
+              <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 space-y-3 transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-stone-100 dark:border-stone-800">
+                  <div>
+                    <h5 className="text-sm font-semibold text-stone-900 dark:text-white">
+                      Yield Sensitivity Trend
+                    </h5>
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      How expected yield responds when {sensitivityMetric === 'rainfall' ? 'seasonal rainfall' : 'soil nitrogen'} varies by ±30%
+                    </p>
+                  </div>
+
+                  <div className="inline-flex rounded-lg bg-stone-100 dark:bg-stone-800 p-0.5 text-[11px] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSensitivityMetric('rainfall')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                        sensitivityMetric === 'rainfall'
+                          ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                          : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
+                      }`}
+                    >
+                      Rainfall (mm)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSensitivityMetric('nitrogen')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                        sensitivityMetric === 'nitrogen'
+                          ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                          : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
+                      }`}
+                    >
+                      Soil Nitrogen
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-stone-50/70 dark:bg-stone-800/40 rounded-lg p-2 border border-stone-100 dark:border-stone-800">
+                  <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-56 overflow-visible">
+                    <defs>
+                      <linearGradient id="sensAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0d9488" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#0d9488" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Horizontal Grid + Y Ticks */}
+                    {[0, 0.33, 0.66, 1].map((frac, idx) => {
+                      const val = minSensY + frac * (maxSensY - minSensY);
+                      const y = mapSensY(val);
+                      return (
+                        <g key={idx}>
+                          <line
+                            x1={padL}
+                            y1={y}
+                            x2={chartW - padR}
+                            y2={y}
+                            stroke="currentColor"
+                            className="text-stone-200 dark:text-stone-700"
+                            strokeDasharray="3 3"
+                            strokeWidth="1"
+                          />
+                          <text
+                            x={padL - 6}
+                            y={y + 3.5}
+                            textAnchor="end"
+                            fontSize="10"
+                            fill="currentColor"
+                            className="text-stone-500 dark:text-stone-400"
+                          >
+                            {val.toFixed(2)}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Area + Curve */}
+                    {sensList.length >= 2 && (
+                      <>
+                        <path
+                          d={`${sensList
+                            .map((s, i) => `${i === 0 ? 'M' : 'L'} ${mapSensX(i)} ${mapSensY(s.predictedYield)}`)
+                            .join(' ')} L ${mapSensX(sensList.length - 1)} ${padT + plotH} L ${mapSensX(0)} ${padT + plotH} Z`}
+                          fill="url(#sensAreaGrad)"
+                        />
+                        <path
+                          d={sensList
+                            .map((s, i) => `${i === 0 ? 'M' : 'L'} ${mapSensX(i)} ${mapSensY(s.predictedYield)}`)
+                            .join(' ')}
+                          fill="none"
+                          stroke="#0d9488"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </>
+                    )}
+
+                    {/* Points */}
+                    {sensList.map((pt, idx) => {
+                      const cx = mapSensX(idx);
+                      const cy = mapSensY(pt.predictedYield);
+                      const isCurrent = pt.pctOffset === 0;
+                      const unit = sensitivityMetric === 'rainfall' ? 'mm' : 'kg/ha';
+                      return (
+                        <g key={pt.label}>
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={isCurrent ? 6 : 4.2}
+                            fill={isCurrent ? '#f59e0b' : '#ffffff'}
+                            stroke={isCurrent ? '#b45309' : '#0d9488'}
+                            strokeWidth="2.5"
+                          />
+                          <text
+                            x={cx}
+                            y={cy - 10}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight={isCurrent ? '700' : '600'}
+                            fill="currentColor"
+                            className={
+                              isCurrent
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-stone-700 dark:text-stone-300'
+                            }
+                          >
+                            {pt.predictedYield}
+                          </text>
+                          <text
+                            x={cx}
+                            y={chartH - 14}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight={isCurrent ? '700' : '500'}
+                            fill="currentColor"
+                            className={
+                              isCurrent
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-stone-600 dark:text-stone-400'
+                            }
+                          >
+                            {pt.label}
+                          </text>
+                          <text
+                            x={cx}
+                            y={chartH - 2}
+                            textAnchor="middle"
+                            fontSize="9"
+                            fill="currentColor"
+                            className="text-stone-400"
+                          >
+                            {pt.inputValue} {unit}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

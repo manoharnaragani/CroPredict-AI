@@ -109,7 +109,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
       <div className="bg-gradient-to-r from-emerald-900 to-teal-950 dark:from-emerald-950 dark:to-stone-900 text-white rounded-xl p-4 sm:p-5 shadow-xs border border-emerald-800 dark:border-stone-800">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
               <Bug className="w-5 h-5 text-emerald-300" />
               <span>{t('navDiseaseDetection', lang)}</span>
             </h3>
@@ -142,7 +142,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h4 className="text-sm font-bold text-stone-900 dark:text-white uppercase tracking-wider">
+            <h4 className="text-sm font-semibold text-stone-900 dark:text-white">
               Supported Crops & Leaf Conditions
             </h4>
           </div>
@@ -191,7 +191,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
         <div className="lg:col-span-7 bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 space-y-4 transition-colors">
           <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                 <Bug className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 {t('diseaseTitle', lang)}
               </h4>
@@ -370,7 +370,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
               <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
+                  <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">
                     Leaf Diagnosis Result
                   </span>
                 </div>
@@ -409,7 +409,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
               <div className="bg-gradient-to-br from-emerald-50 to-teal-100/60 dark:from-emerald-950/60 dark:to-stone-900 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
+                    <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                       {t('diagnosedPathogen', lang)}
                     </span>
                   </div>
@@ -425,7 +425,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
                     {result.severity}
                   </span>
                 </div>
-                <h5 className="text-lg sm:text-xl font-black text-stone-900 dark:text-white mt-1">
+                <h5 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white mt-1">
                   {result.diseaseName}
                 </h5>
 
@@ -517,7 +517,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
           ) : !errorMessage ? (
             <div className="bg-stone-50 dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 rounded-xl p-8 text-center flex flex-col items-center justify-center min-h-[320px]">
               <Bug className="w-10 h-10 text-stone-400 mb-3" />
-              <h5 className="font-bold text-stone-700 dark:text-stone-300 text-sm">
+              <h5 className="font-semibold text-stone-700 dark:text-stone-300 text-sm">
                 Awaiting Leaf Photo
               </h5>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs">

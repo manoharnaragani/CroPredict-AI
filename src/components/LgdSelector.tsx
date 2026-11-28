@@ -350,7 +350,7 @@ export const LgdSelector: React.FC<LgdSelectorProps> = ({
         <div className="mt-3 p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg flex items-start gap-2">
           <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs text-amber-900 dark:text-amber-200">
-            <span className="inline-block bg-amber-200 dark:bg-amber-900/70 text-amber-900 dark:text-amber-100 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider mr-1.5">
+            <span className="inline-block bg-amber-200 dark:bg-amber-900/70 text-amber-900 dark:text-amber-100 text-[11px] font-semibold px-1.5 py-0.5 rounded mr-1.5">
               District average
             </span>
             <span>

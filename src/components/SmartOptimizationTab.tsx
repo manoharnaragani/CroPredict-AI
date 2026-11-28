@@ -104,16 +104,16 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-600/50 flex items-center gap-1.5">
+              <span className="text-xs font-medium text-emerald-200 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-600/50 flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-amber-400" />
-                Smart Optimization Engine
+                Smart Optimization
               </span>
               <span className="text-[11px] font-mono text-emerald-200">
                 CNN-BiGRU + PSO-NSPSO
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black mt-2">
-              Deep Feature Extraction & Pareto-Optimal Feature Selection
+            <h2 className="text-xl sm:text-2xl font-semibold mt-2">
+              Feature Selection & Model Optimization
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-3xl leading-relaxed">
               Convolutional 1D layers capture local cross-correlations, Bidirectional GRU (BiGRU) units model sequential agronomic dependencies, and Non-dominated Sorting Particle Swarm Optimization (PSO-NSPSO) eliminates redundant features while preserving peak predictive accuracy on held-out test splits.
@@ -181,7 +181,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
             <Target className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-stone-900 dark:text-white">
+            <span className="text-3xl font-bold text-stone-900 dark:text-white">
               {currentData.retainedCount}
             </span>
             <span className="text-xs text-stone-400 font-medium">
@@ -201,7 +201,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
             <BarChart2 className="w-4 h-4 text-stone-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-stone-700 dark:text-stone-300">
+            <span className="text-3xl font-bold text-stone-700 dark:text-stone-300">
               {activeModel === 'yield'
                 ? `${yieldData.heldOutPerformance.before.mae} t/ha`
                 : `${diseaseData.heldOutPerformance.before.macroF1Pct}%`}
@@ -221,7 +221,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-300">
+            <span className="text-3xl font-bold text-emerald-700 dark:text-emerald-300">
               {activeModel === 'yield'
                 ? `${yieldData.heldOutPerformance.after.mae} t/ha`
                 : `${diseaseData.heldOutPerformance.after.macroF1Pct}%`}
@@ -241,7 +241,7 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
             <Sparkles className="w-4 h-4 text-amber-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            <span className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
               {activeModel === 'yield'
                 ? `-${yieldData.heldOutPerformance.maeImprovementPct}%`
                 : `+${diseaseData.heldOutPerformance.macroF1GainPct}%`}
@@ -262,9 +262,9 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
         <div className="lg:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
             <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Actual Retained Features ({currentData.retainedCount})</span>
+                <span>Selected Features ({currentData.retainedCount})</span>
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400">
                 Selected by PSO-NSPSO Pareto frontier for optimal predictive fidelity
@@ -328,9 +328,9 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
         <div className="lg:col-span-5 space-y-6">
           {/* Pareto Frontier Summary */}
           <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-emerald-600" />
-              <span>Pareto-Optimal Trade-off Frontier</span>
+              <span>Pareto Trade-off Frontier</span>
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Multi-objective balance between feature cardinality (sparsity) and held-out prediction loss.
@@ -362,9 +362,9 @@ export const SmartOptimizationTab: React.FC<SmartOptimizationTabProps> = ({
           {/* Pruned Features List */}
           <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-white flex items-center gap-2">
                 <TrendingDown className="w-4 h-4 text-amber-500" />
-                <span>Pruned Redundant Features ({currentData.totalCount - currentData.retainedCount})</span>
+                <span>Removed Redundant Features ({currentData.totalCount - currentData.retainedCount})</span>
               </h3>
               <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
                 Excluded for Sparsity

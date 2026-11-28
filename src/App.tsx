@@ -342,6 +342,7 @@ export default function App() {
               onUpdateConfig={handleSaveEndpoints}
               currentSoil={soil}
               currentWeather={weather}
+              yieldRecords={yieldRecords}
               onOpenSettings={() => setIsSettingsOpen(true)}
               lang={language}
             />

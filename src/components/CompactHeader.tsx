@@ -202,7 +202,7 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
 
             {isLangMenuOpen && (
               <div className="absolute right-0 mt-1 w-56 sm:w-64 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl shadow-xl py-1 z-50 max-h-80 overflow-y-auto text-xs">
-                <div className="px-3 py-1.5 border-b border-stone-100 dark:border-stone-700 text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                <div className="px-3 py-1.5 border-b border-stone-100 dark:border-stone-700 text-[11px] font-semibold text-stone-500 dark:text-stone-400">
                   Select Language (22 Scheduled + English)
                 </div>
                 {SCHEDULED_LANGUAGES.map(langItem => (
