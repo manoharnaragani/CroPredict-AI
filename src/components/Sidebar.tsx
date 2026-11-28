@@ -9,6 +9,7 @@ import {
   Sparkles,
   Sliders,
   BookOpen,
+  History,
   X,
   Sprout,
   CheckCircle2,
@@ -34,6 +35,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', labelKey: 'navOverview', icon: LayoutDashboard },
   { id: 'weather', labelKey: 'navWeather', icon: CloudSun },
+  { id: 'historical', labelKey: 'navHistoricalYield', icon: History },
   { id: 'insights', labelKey: 'navInsights', icon: PieChart },
   { id: 'yield-predict', labelKey: 'navYieldPrediction', icon: TrendingUp },
   { id: 'disease', labelKey: 'navDiseaseDetection', icon: Bug },

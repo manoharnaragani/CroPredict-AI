@@ -38,10 +38,10 @@ export const GUIDE_WORKFLOW_STAGES: GuideWorkflowStage[] = [
   },
   {
     stepNumber: 3,
-    title: 'Check Insights, Predict Yield & Scan Leaves',
+    title: 'Check Insights, Past Yields & Predict',
     summary:
-      'Compare regional State & Crop records in Agricultural Insights, estimate harvest output in Yield Prediction, or test leaf photos in Crop Disease Detection.',
-    relatedSections: ['insights', 'yield-predict', 'disease'],
+      'Review past farm harvests in Historical Yield, check State & Crop benchmarks in Agricultural Insights, forecast harvests in Yield Prediction, or scan leaf photos.',
+    relatedSections: ['historical', 'insights', 'yield-predict', 'disease'],
   },
   {
     stepNumber: 4,
@@ -78,6 +78,19 @@ export const WEBSITE_SECTION_GUIDES: WebsiteSectionGuide[] = [
       'Once updated, this weather automatically feeds Yield Prediction, Recommendations, and Insights.',
     ],
     connectedTo: 'Supplies live temperature and weather context to Overview, Yield Prediction, Insights, and Crop Recommendations.',
+  },
+  {
+    id: 'historical',
+    title: 'Historical Yield',
+    tagline: 'Easy-to-read past harvest yields, top districts, and yearly trends',
+    whatItDoes:
+      'Shows past crop harvests in simple farmer-friendly numbers (tonnes/ha and kg/ha), compares top districts, and explains multi-year yield changes in plain language.',
+    howToUse: [
+      'Pick your State, Crop, and District (or tap a quick preset like Karnataka · Sugarcane).',
+      'Read the plain-English summary cards, yearly chart, and top-places bar graph.',
+      'Browse past harvest records below or upload your own CSV farm sheet anytime.',
+    ],
+    connectedTo: 'Feeds historical crop yield records into Overview charts, Agricultural Insights, and Yield Prediction trends.',
   },
   {
     id: 'insights',

@@ -235,6 +235,7 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type NavigationSection =
   | 'overview'
   | 'weather'
+  | 'historical'
   | 'insights'
   | 'yield-predict'
   | 'disease'

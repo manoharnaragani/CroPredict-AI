@@ -73,6 +73,8 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
         return t('navOverview', currentLanguage);
       case 'weather':
         return t('navWeather', currentLanguage);
+      case 'historical':
+        return t('navHistoricalYield', currentLanguage);
       case 'insights':
         return t('navInsights', currentLanguage);
       case 'yield-predict':

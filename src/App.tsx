@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { CompactHeader } from './components/CompactHeader.tsx';
 import { OverviewSection } from './components/OverviewSection.tsx';
 import { WeatherTab } from './components/WeatherTab.tsx';
+import { HistoricalYieldTab } from './components/HistoricalYieldTab.tsx';
 import { AgriculturalInsightsTab } from './components/AgriculturalInsightsTab.tsx';
 import { CropYieldPredictionTab } from './components/CropYieldPredictionTab.tsx';
 import { DiseaseDetectionTab } from './components/DiseaseDetectionTab.tsx';
@@ -33,6 +34,7 @@ import {
 const VALID_SECTIONS: NavigationSection[] = [
   'overview',
   'weather',
+  'historical',
   'insights',
   'yield-predict',
   'disease',
@@ -69,7 +71,7 @@ export default function App() {
     name: 'Nagpur (Vidarbha Belt)',
   });
 
-  const [yieldRecords] = useState<YieldRecord[]>(() =>
+  const [yieldRecords, setYieldRecords] = useState<YieldRecord[]>(() =>
     parseCSV(DEFAULT_HISTORICAL_YIELD_CSV)
   );
 
@@ -306,6 +308,14 @@ export default function App() {
               onUseCurrentLocation={handleUseCurrentLocation}
               geoLocating={geoLocating}
               geoError={geoError}
+              lang={language}
+            />
+          )}
+
+          {currentSection === 'historical' && (
+            <HistoricalYieldTab
+              initialRecords={yieldRecords}
+              onRecordsChanged={setYieldRecords}
               lang={language}
             />
           )}

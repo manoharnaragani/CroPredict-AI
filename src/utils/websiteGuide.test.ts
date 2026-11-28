@@ -14,6 +14,7 @@ test('websiteGuide covers all 8 main dashboard sections with non-empty steps', (
   const expectedSections: NavigationSection[] = [
     'overview',
     'weather',
+    'historical',
     'insights',
     'yield-predict',
     'disease',
