@@ -3,14 +3,12 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { CompactHeader } from './components/CompactHeader.tsx';
 import { OverviewSection } from './components/OverviewSection.tsx';
 import { WeatherTab } from './components/WeatherTab.tsx';
-import { HistoricalYieldTab } from './components/HistoricalYieldTab.tsx';
 import { AgriculturalInsightsTab } from './components/AgriculturalInsightsTab.tsx';
 import { CropYieldPredictionTab } from './components/CropYieldPredictionTab.tsx';
 import { DiseaseDetectionTab } from './components/DiseaseDetectionTab.tsx';
 import { SoilHealthTab } from './components/SoilHealthTab.tsx';
 import { RecommendationsTab } from './components/RecommendationsTab.tsx';
 import { SmartOptimizationTab } from './components/SmartOptimizationTab.tsx';
-import { ModelEndpointModal } from './components/ModelEndpointModal.tsx';
 import {
   LanguageCode,
   ModelEndpointConfig,
@@ -34,14 +32,12 @@ import {
 const VALID_SECTIONS: NavigationSection[] = [
   'overview',
   'weather',
-  'yield-history',
   'insights',
   'yield-predict',
   'disease',
   'soil',
   'recommendations',
   'optimization',
-  'settings',
 ];
 
 function getInitialSection(): NavigationSection {
@@ -71,7 +67,7 @@ export default function App() {
     name: 'Nagpur (Vidarbha Belt)',
   });
 
-  const [yieldRecords, setYieldRecords] = useState<YieldRecord[]>(() =>
+  const [yieldRecords] = useState<YieldRecord[]>(() =>
     parseCSV(DEFAULT_HISTORICAL_YIELD_CSV)
   );
 
@@ -85,8 +81,6 @@ export default function App() {
   const [endpointConfig, setEndpointConfig] = useState<ModelEndpointConfig>(() =>
     loadEndpointConfig()
   );
-
-  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -117,8 +111,7 @@ export default function App() {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#/, '') as NavigationSection;
       if (VALID_SECTIONS.includes(hash) && hash !== currentSection) {
-        if (hash === 'settings') setIsSettingsOpen(true);
-        else setCurrentSection(hash);
+        setCurrentSection(hash);
       }
     };
     window.addEventListener('hashchange', handleHashChange);
@@ -250,11 +243,7 @@ export default function App() {
   };
 
   const handleNavigation = (section: NavigationSection) => {
-    if (section === 'settings') {
-      setIsSettingsOpen(true);
-    } else {
-      setCurrentSection(section);
-    }
+    setCurrentSection(section);
     setIsMobileSidebarOpen(false);
   };
 
@@ -319,14 +308,6 @@ export default function App() {
             />
           )}
 
-          {currentSection === 'yield-history' && (
-            <HistoricalYieldTab
-              initialRecords={yieldRecords}
-              onRecordsChanged={setYieldRecords}
-              lang={language}
-            />
-          )}
-
           {currentSection === 'insights' && (
             <AgriculturalInsightsTab
               records={yieldRecords}
@@ -343,7 +324,6 @@ export default function App() {
               currentSoil={soil}
               currentWeather={weather}
               yieldRecords={yieldRecords}
-              onOpenSettings={() => setIsSettingsOpen(true)}
               lang={language}
             />
           )}
@@ -352,7 +332,6 @@ export default function App() {
             <DiseaseDetectionTab
               endpointConfig={endpointConfig}
               onUpdateConfig={handleSaveEndpoints}
-              onOpenSettings={() => setIsSettingsOpen(true)}
               lang={language}
             />
           )}
@@ -382,15 +361,6 @@ export default function App() {
           </div>
         </footer>
       </div>
-
-      {/* Settings Modal */}
-      <ModelEndpointModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        config={endpointConfig}
-        onSaveConfig={handleSaveEndpoints}
-        lang={language}
-      />
     </div>
   );
 }

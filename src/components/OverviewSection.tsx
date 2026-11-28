@@ -19,6 +19,8 @@ import {
   Sprout,
   Crosshair,
   AlertCircle,
+  Sparkles,
+  Sliders,
 } from 'lucide-react';
 import {
   LanguageCode,
@@ -27,8 +29,8 @@ import {
   YieldRecord,
 } from '../types/index.ts';
 import { t } from '../utils/i18n.ts';
-import { aggregateYieldByYear } from '../utils/csv.ts';
 import {
+  buildOverviewWeatherSeries,
   computePreviousCropsPieData,
   computeSeasonDistributionPieData,
   computeTopPreviousCropsBarData,
@@ -72,6 +74,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
   const [cropPieMetric, setCropPieMetric] = useState<CropPieMetric>('production');
   const [hoveredCropSlice, setHoveredCropSlice] = useState<string | null>(null);
   const [hoveredSeasonSlice, setHoveredSeasonSlice] = useState<string | null>(null);
+  const [hoveredWeatherHour, setHoveredWeatherHour] = useState<number | null>(null);
 
   // Search debouncing
   useEffect(() => {
@@ -102,56 +105,6 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
     setSearchResults([]);
   };
 
-  // Aggregate multi-year yield data for summary
-  const yieldSummary = React.useMemo(() => {
-    if (yieldRecords.length === 0) return { avg: 0, peak: 0, topRegion: '-', count: 0 };
-    const sum = yieldRecords.reduce((acc, r) => acc + r.yieldTonnesPerHa, 0);
-    const avg = Math.round((sum / yieldRecords.length) * 100) / 100;
-    let peak = yieldRecords[0].yieldTonnesPerHa;
-    let peakCrop = yieldRecords[0].crop;
-    let peakYear = yieldRecords[0].year;
-
-    const regionMap = new Map<string, { sum: number; count: number }>();
-    for (const r of yieldRecords) {
-      if (r.yieldTonnesPerHa > peak) {
-        peak = r.yieldTonnesPerHa;
-        peakCrop = r.crop;
-        peakYear = r.year;
-      }
-      const existing = regionMap.get(r.region);
-      if (!existing) regionMap.set(r.region, { sum: r.yieldTonnesPerHa, count: 1 });
-      else {
-        existing.sum += r.yieldTonnesPerHa;
-        existing.count += 1;
-      }
-    }
-
-    let topRegion = '-';
-    let topAvg = 0;
-    for (const [reg, d] of regionMap.entries()) {
-      const regAvg = d.sum / d.count;
-      if (regAvg > topAvg) {
-        topAvg = regAvg;
-        topRegion = reg;
-      }
-    }
-
-    return {
-      avg,
-      peak,
-      peakCrop,
-      peakYear,
-      topRegion,
-      topAvg: Math.round(topAvg * 10) / 10,
-      count: yieldRecords.length,
-    };
-  }, [yieldRecords]);
-
-  // Aggregate trend over years
-  const yearAgg = useMemo(() => {
-    return aggregateYieldByYear(yieldRecords);
-  }, [yieldRecords]);
-
   // Previous crops pie, season distribution pie, and top yield bars
   const previousCropSlices = useMemo(
     () => computePreviousCropsPieData(yieldRecords, cropPieMetric, 6),
@@ -177,6 +130,11 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
     previousCropSlices.find(s => s.label === hoveredCropSlice) || null;
   const activeSeasonSlice =
     seasonSlices.find(s => s.label === hoveredSeasonSlice) || null;
+
+  const weatherSeries = useMemo(
+    () => buildOverviewWeatherSeries(weather, 24),
+    [weather]
+  );
 
   return (
     <div className="space-y-6">
@@ -214,7 +172,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
         </div>
       </div>
 
-      {/* Grid: Live Weather Summary & Historical Yield Summary */}
+      {/* Grid: Live Weather Summary & Farm Advisory Tools */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Live Weather Summary (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
@@ -408,7 +366,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
                       <Thermometer className="w-3.5 h-3.5" />
                     </div>
                     <div className="mt-1 flex items-baseline gap-1">
-                      <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                      <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                         {weather.temperature}
                       </span>
                       <span className="text-xs font-bold text-stone-500">°C</span>
@@ -425,7 +383,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
                       <Droplets className="w-3.5 h-3.5" />
                     </div>
                     <div className="mt-1 flex items-baseline gap-1">
-                      <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                      <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                         {weather.humidity}
                       </span>
                       <span className="text-xs font-bold text-stone-500">%</span>
@@ -442,7 +400,7 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
                       <Wind className="w-3.5 h-3.5" />
                     </div>
                     <div className="mt-1 flex items-baseline gap-1">
-                      <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+                      <span className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
                         {weather.windSpeed}
                       </span>
                       <span className="text-xs font-bold text-stone-500">km/h</span>
@@ -453,209 +411,339 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
                   </div>
                 </div>
 
-                {/* 24-Hour Preview Sparkline / CTA Bar */}
-                <div className="p-3 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <CloudRain className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-stone-700 dark:text-stone-300">
-                      24-hour hourly temperatures & rain probabilities available.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('weather')}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
-                  >
-                    <span>{t('viewFullForecast', lang)}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-                </div>
+                {/* Current Weather Graph (24-Hour Temperature & Rain Trend) */}
+                {weatherSeries.points.length >= 2 && (() => {
+                  const pts = weatherSeries.points;
+                  const svgW = 540;
+                  const svgH = 160;
+                  const padL = 42;
+                  const padR = 16;
+                  const padT = 18;
+                  const padB = 26;
+                  const plotW = svgW - padL - padR;
+                  const plotH = svgH - padT - padB;
+                  const innerPadL = 12;
+                  const innerPadR = 10;
+                  const xStart = padL + innerPadL;
+                  const dataW = plotW - innerPadL - innerPadR;
+
+                  const yMin = Math.floor(weatherSeries.minTemp - 2);
+                  const yMax = Math.ceil(weatherSeries.maxTemp + 2);
+                  const yRange = Math.max(2, yMax - yMin);
+
+                  const getWX = (idx: number) =>
+                    xStart + (idx / Math.max(1, pts.length - 1)) * dataW;
+                  const getWY = (temp: number) =>
+                    padT + plotH - ((temp - yMin) / yRange) * plotH;
+
+                  const lineD = pts
+                    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${getWX(i).toFixed(1)} ${getWY(p.temperature).toFixed(1)}`)
+                    .join(' ');
+                  const areaD = `${lineD} L ${getWX(pts.length - 1).toFixed(1)} ${padT + plotH} L ${getWX(0).toFixed(1)} ${padT + plotH} Z`;
+
+                  const activeIdx =
+                    hoveredWeatherHour !== null && pts[hoveredWeatherHour]
+                      ? hoveredWeatherHour
+                      : 0;
+                  const activePt = pts[activeIdx];
+                  const barW = Math.max(6, Math.min(14, (dataW / pts.length) * 0.6));
+
+                  return (
+                    <div className="bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 rounded-xl p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CloudRain className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                            24-Hour Weather Graph
+                          </span>
+                          <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                            ({weatherSeries.minTemp}°C – {weatherSeries.maxTemp}°C)
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3 text-[11px]">
+                          <span className="font-medium text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700">
+                            {activePt.timeLabel}: <b className="text-amber-600 dark:text-amber-400">{activePt.temperature}°C</b> • Rain <b className="text-blue-600 dark:text-blue-400">{activePt.rainProbability}%</b>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('weather')}
+                            className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>Details</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <svg
+                        viewBox={`0 0 ${svgW} ${svgH}`}
+                        className="w-full h-40 select-none overflow-visible"
+                        role="img"
+                        aria-label="Current 24-hour temperature and rain probability weather graph"
+                        onMouseLeave={() => setHoveredWeatherHour(null)}
+                      >
+                        <defs>
+                          <linearGradient id="overviewWeatherTempGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
+                          </linearGradient>
+                          <linearGradient id="overviewWeatherRainGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.65" />
+                            <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.25" />
+                          </linearGradient>
+                        </defs>
+
+                        {/* Grid Lines & Y-Axis Temp Ticks */}
+                        {[0, 0.5, 1].map((frac, idx) => {
+                          const val = yMin + frac * yRange;
+                          const y = getWY(val);
+                          return (
+                            <g key={idx}>
+                              <line
+                                x1={padL}
+                                y1={y}
+                                x2={svgW - padR}
+                                y2={y}
+                                stroke="currentColor"
+                                className="text-stone-200 dark:text-stone-700"
+                                strokeDasharray="3 3"
+                                strokeWidth="1"
+                              />
+                              <text
+                                x={padL - 6}
+                                y={y + 3.5}
+                                textAnchor="end"
+                                fontSize="10"
+                                fill="currentColor"
+                                className="text-stone-500 dark:text-stone-400"
+                              >
+                                {Math.round(val)}°C
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Rain Probability Bars */}
+                        {pts.map((p, idx) => {
+                          const barH = (p.rainProbability / 100) * (plotH * 0.45);
+                          const x = getWX(idx) - barW / 2;
+                          const y = padT + plotH - barH;
+                          return (
+                            <rect
+                              key={`bar-${idx}`}
+                              x={x}
+                              y={y}
+                              width={barW}
+                              height={Math.max(1.5, barH)}
+                              rx={2}
+                              fill="url(#overviewWeatherRainGrad)"
+                              opacity={p.rainProbability > 0 ? 0.85 : 0.15}
+                            />
+                          );
+                        })}
+
+                        {/* Area Fill + Temperature Line */}
+                        <path d={areaD} fill="url(#overviewWeatherTempGrad)" />
+                        <path
+                          d={lineD}
+                          fill="none"
+                          stroke="#d97706"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+
+                        {/* Active / Highlighted Hour Marker */}
+                        <line
+                          x1={getWX(activeIdx)}
+                          y1={padT}
+                          x2={getWX(activeIdx)}
+                          y2={padT + plotH}
+                          stroke="#d97706"
+                          strokeDasharray="3 3"
+                          strokeWidth="1"
+                          opacity="0.55"
+                        />
+                        <circle
+                          cx={getWX(activeIdx)}
+                          cy={getWY(activePt.temperature)}
+                          r="4.5"
+                          fill="#f59e0b"
+                          stroke="#ffffff"
+                          strokeWidth="2"
+                        />
+
+                        {/* X-Axis Time Labels + Invisible Hover Targets */}
+                        {pts.map((p, idx) => {
+                          const cx = getWX(idx);
+                          const showLabel =
+                            idx === 0 ||
+                            idx === pts.length - 1 ||
+                            (pts.length >= 12 ? idx % 4 === 0 : idx % 2 === 0);
+                          const hitW = dataW / Math.max(1, pts.length);
+                          return (
+                            <g key={`x-${idx}`}>
+                              {showLabel && (
+                                <text
+                                  x={cx}
+                                  y={svgH - 6}
+                                  textAnchor="middle"
+                                  fontSize="9.5"
+                                  fontWeight={idx === activeIdx ? '700' : '500'}
+                                  fill="currentColor"
+                                  className={
+                                    idx === activeIdx
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-stone-500 dark:text-stone-400'
+                                  }
+                                >
+                                  {p.timeLabel}
+                                </text>
+                              )}
+                              <rect
+                                x={cx - hitW / 2}
+                                y={padT}
+                                width={hitW}
+                                height={plotH}
+                                fill="transparent"
+                                className="cursor-crosshair"
+                                onMouseEnter={() => setHoveredWeatherHour(idx)}
+                              />
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
         </div>
 
-        {/* Right Column: Historical Yield Summary (5 cols) */}
+        {/* Right Column: Farm Advisory Tools (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-semibold text-stone-800 dark:text-stone-200 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>{t('historicalYieldTitle', lang)}</span>
+                <Sprout className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Farm Advisory Tools</span>
               </h3>
               <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
-                Official APY & Karnataka Taluk Data
+                Quick access to predictions, soil, and crop care
               </span>
             </div>
             <button
-              onClick={() => onNavigate('yield-history')}
+              type="button"
+              onClick={() => onNavigate('insights')}
               className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>Full Analytics</span>
+              <span>{t('navInsights', lang)}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* KPI Cards */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-stone-50 dark:bg-stone-800/60 p-3 rounded-lg border border-stone-100 dark:border-stone-800">
-                <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                  {t('averageYield', lang)}
-                </span>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                    {yieldSummary.avg}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('yield-predict')}
+              className="p-3.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                    {t('navYieldPrediction', lang)}
                   </span>
-                  <span className="text-xs text-stone-500">{t('tonnesPerHa', lang)}</span>
+                  <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                    Estimate expected yield (t/ha) & total harvest
+                  </span>
                 </div>
               </div>
+              <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 shrink-0" />
+            </button>
 
-              <div className="bg-stone-50 dark:bg-stone-800/60 p-3 rounded-lg border border-stone-100 dark:border-stone-800">
-                <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                  {t('peakYield', lang)}
-                </span>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-                    {yieldSummary.peak}
-                  </span>
-                  <span className="text-xs text-stone-500">t/ha</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('insights')}
+              className="p-3.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 </div>
-                <span className="text-[10px] text-stone-400 block truncate">
-                  {yieldSummary.peakCrop} ({yieldSummary.peakYear})
-                </span>
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                    {t('navInsights', lang)}
+                  </span>
+                  <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                    State, district & crop-wise production trends
+                  </span>
+                </div>
               </div>
-            </div>
+              <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-600 shrink-0" />
+            </button>
 
-            {/* Top Producer & Records count */}
-            <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900 rounded-lg text-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 block">
-                  {t('topProducer', lang)}
-                </span>
-                <span className="font-semibold text-stone-900 dark:text-white text-sm">
-                  {yieldSummary.topRegion} ({yieldSummary.topAvg} t/ha avg)
-                </span>
-              </div>
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1">
               <button
                 type="button"
-                onClick={() => onNavigate('yield-history')}
-                className="px-2.5 py-1 bg-emerald-600 text-white rounded-md text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+                onClick={() => onNavigate('disease')}
+                className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
               >
-                View
+                <Bug className="w-5 h-5 text-amber-500 mb-1.5 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                  {t('navDiseaseDetection', lang)}
+                </span>
+                <span className="text-[10px] text-stone-500 dark:text-stone-400 block mt-0.5">
+                  Upload leaf photo for diagnosis
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('soil')}
+                className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
+              >
+                <Droplets className="w-5 h-5 text-teal-500 mb-1.5 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                  {t('navSoilHealth', lang)}
+                </span>
+                <span className="text-[10px] text-stone-500 dark:text-stone-400 block mt-0.5">
+                  Check SHC pH & NPK benchmarks
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('recommendations')}
+                className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
+              >
+                <Sparkles className="w-5 h-5 text-emerald-500 mb-1.5 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                  {t('navRecommendations', lang)}
+                </span>
+                <span className="text-[10px] text-stone-500 dark:text-stone-400 block mt-0.5">
+                  Crop & fertilizer guidance
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('optimization')}
+                className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
+              >
+                <Sliders className="w-5 h-5 text-indigo-500 mb-1.5 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-100 block">
+                  {t('navSmartOptimization', lang)}
+                </span>
+                <span className="text-[10px] text-stone-500 dark:text-stone-400 block mt-0.5">
+                  Feature balance & optimization
+                </span>
               </button>
             </div>
-
-            {/* Quick SVG Trend Sparkline */}
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-semibold text-stone-700 dark:text-stone-300">
-                  Yearly Production Trend
-                </span>
-                <span className="text-stone-400 text-[11px]">
-                  {yearAgg.length > 0
-                    ? `${yearAgg[0].year}${yearAgg.length > 1 ? ` - ${yearAgg[yearAgg.length - 1].year}` : ''}`
-                    : 'No records'}
-                </span>
-              </div>
-              <div className="h-28 w-full bg-stone-50 dark:bg-stone-800/50 rounded-lg p-2 border border-stone-100 dark:border-stone-800">
-                <svg viewBox="0 0 320 80" className="w-full h-full">
-                  {yearAgg.length >= 1 && (() => {
-                    const minVal = Math.min(...yearAgg.map(d => d.avgYield));
-                    const maxVal = Math.max(...yearAgg.map(d => d.avgYield));
-                    const pad = Math.max(1, (maxVal - minVal) * 0.35);
-                    const yLow = Math.max(0, minVal - pad);
-                    const yHigh = maxVal + pad;
-                    const getX = (i: number) =>
-                      yearAgg.length === 1 ? 160 : 34 + (i / (yearAgg.length - 1)) * 252;
-                    const getY = (val: number) =>
-                      56 - ((val - yLow) / Math.max(0.1, yHigh - yLow)) * 40;
-
-                    return (
-                      <>
-                        {yearAgg.length > 1 && (
-                          <path
-                            d={yearAgg
-                              .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.avgYield)}`)
-                              .join(' ')}
-                            fill="none"
-                            stroke="#059669"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                          />
-                        )}
-                        {yearAgg.map((d, i) => {
-                          const x = getX(i);
-                          const y = getY(d.avgYield);
-                          return (
-                            <g key={d.year}>
-                              <circle
-                                cx={x}
-                                cy={y}
-                                r="3.5"
-                                fill="#ffffff"
-                                stroke="#059669"
-                                strokeWidth="2"
-                              />
-                              <text
-                                x={x}
-                                y={y - 7}
-                                textAnchor="middle"
-                                fontSize="9"
-                                fontWeight="600"
-                                fill="currentColor"
-                                className="text-stone-700 dark:text-stone-300"
-                              >
-                                {d.avgYield} t/ha
-                              </text>
-                              <text
-                                x={x}
-                                y={73}
-                                textAnchor="middle"
-                                fontSize="9"
-                                fill="currentColor"
-                                className="text-stone-400"
-                              >
-                                {d.year}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </>
-                    );
-                  })()}
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Action Cards */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={() => onNavigate('disease')}
-              className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
-            >
-              <Bug className="w-5 h-5 text-amber-500 mb-1.5 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-stone-800 dark:text-stone-100 block">
-                {t('navDiseaseDetection', lang)}
-              </span>
-              <span className="text-[10px] text-stone-400 block mt-0.5">
-                Upload leaf photo for diagnosis
-              </span>
-            </button>
-
-            <button
-              onClick={() => onNavigate('soil')}
-              className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-left hover:border-emerald-400 transition-colors shadow-xs group cursor-pointer"
-            >
-              <Droplets className="w-5 h-5 text-teal-500 mb-1.5 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-stone-800 dark:text-stone-100 block">
-                {t('navSoilHealth', lang)}
-              </span>
-              <span className="text-[10px] text-stone-400 block mt-0.5">
-                Check SHC pH & NPK benchmarks
-              </span>
-            </button>
           </div>
         </div>
       </div>
@@ -673,13 +761,6 @@ export const OverviewSection: React.FC<OverviewSectionProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('yield-history')}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer"
-            >
-              Historical Yield
-            </button>
             <button
               type="button"
               onClick={() => onNavigate('insights')}

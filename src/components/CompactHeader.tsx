@@ -73,8 +73,6 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
         return t('navOverview', currentLanguage);
       case 'weather':
         return t('navWeather', currentLanguage);
-      case 'yield-history':
-        return t('navHistoricalYield', currentLanguage);
       case 'insights':
         return t('navInsights', currentLanguage);
       case 'yield-predict':
@@ -87,8 +85,6 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
         return t('navRecommendations', currentLanguage);
       case 'optimization':
         return t('navSmartOptimization', currentLanguage);
-      case 'settings':
-        return t('navSettings', currentLanguage);
       default:
         return 'CroPredict AI';
     }

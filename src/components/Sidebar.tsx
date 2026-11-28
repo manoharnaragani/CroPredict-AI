@@ -2,14 +2,12 @@ import React from 'react';
 import {
   LayoutDashboard,
   CloudSun,
-  BarChart3,
   PieChart,
   TrendingUp,
   Bug,
   Droplets,
   Sparkles,
   Sliders,
-  Settings,
   X,
   Sprout,
   CheckCircle2,
@@ -35,14 +33,12 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', labelKey: 'navOverview', icon: LayoutDashboard },
   { id: 'weather', labelKey: 'navWeather', icon: CloudSun },
-  { id: 'yield-history', labelKey: 'navHistoricalYield', icon: BarChart3 },
   { id: 'insights', labelKey: 'navInsights', icon: PieChart },
   { id: 'yield-predict', labelKey: 'navYieldPrediction', icon: TrendingUp },
   { id: 'disease', labelKey: 'navDiseaseDetection', icon: Bug },
   { id: 'soil', labelKey: 'navSoilHealth', icon: Droplets },
   { id: 'recommendations', labelKey: 'navRecommendations', icon: Sparkles },
   { id: 'optimization', labelKey: 'navSmartOptimization', icon: Sliders },
-  { id: 'settings', labelKey: 'navSettings', icon: Settings },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

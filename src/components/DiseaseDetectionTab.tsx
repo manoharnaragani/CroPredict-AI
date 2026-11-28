@@ -6,7 +6,6 @@ import {
   CheckCircle,
   ShieldAlert,
   Sparkles,
-  Settings,
   Image as ImageIcon,
   Clock,
   ShieldCheck,
@@ -17,11 +16,15 @@ import { DiseaseDetectionResult, LanguageCode, ModelEndpointConfig } from '../ty
 import { executeDiseasePipeline } from '../utils/pipeline.ts';
 import { t } from '../utils/i18n.ts';
 import { PRESET_SAMPLE_LEAVES, PresetSampleLeaf } from '../utils/sampleLeafImages.ts';
+import {
+  SAMPLE_LEAF_CROP_FILTERS,
+  SampleLeafCropFilter,
+  filterSampleLeavesByCrop,
+} from '../utils/sampleLeafFilters.ts';
 
 interface DiseaseDetectionTabProps {
   endpointConfig: ModelEndpointConfig;
   onUpdateConfig?: (updated: ModelEndpointConfig) => void;
-  onOpenSettings: () => void;
   onOpenPipelineInfo?: () => void;
   lang?: LanguageCode;
 }
@@ -29,23 +32,27 @@ interface DiseaseDetectionTabProps {
 export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
   endpointConfig,
   onUpdateConfig,
-  onOpenSettings,
   lang = 'en',
 }) => {
   const [selectedCrop, setSelectedCrop] = useState<string>('Rice (Paddy)');
   const [leafFile, setLeafFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedSampleId, setSelectedSampleId] = useState<string | null>(null);
+  const [sampleCropFilter, setSampleCropFilter] = useState<SampleLeafCropFilter>('All');
+  const [failedImageIds, setFailedImageIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<DiseaseDetectionResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<{ text: string; details?: string } | null>(null);
 
   const isDiseaseConnected = endpointConfig.verifiedConnections?.disease?.isConnected === true;
+  const filteredSamples = filterSampleLeavesByCrop(PRESET_SAMPLE_LEAVES, sampleCropFilter);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setLeafFile(file);
       setPreviewUrl(URL.createObjectURL(file));
+      setSelectedSampleId(null);
       setResult(null);
       setErrorMessage(null);
     }
@@ -54,7 +61,8 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
   const handleSelectSample = (sample: PresetSampleLeaf) => {
     setSelectedCrop(sample.crop);
     setPreviewUrl(sample.dataUrl);
-    setLeafFile(new File(['sample-bytes'], sample.fileName, { type: 'image/jpeg' }));
+    setLeafFile(null);
+    setSelectedSampleId(sample.id);
     setResult(null);
     setErrorMessage(null);
   };
@@ -124,14 +132,10 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
                 <span>Service Ready</span>
               </span>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-bold shadow-xs cursor-pointer"
-              >
-                <Settings className="w-3.5 h-3.5 text-amber-400" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-bold shadow-xs">
+                <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
                 <span>{t('modelOrDataRequired', lang)}</span>
-              </button>
+              </span>
             )}
           </div>
         </div>
@@ -227,6 +231,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
                   <img
                     src={previewUrl}
                     alt="Uploaded leaf preview"
+                    referrerPolicy="no-referrer"
                     className="max-h-56 max-w-full object-contain mx-auto"
                   />
                 </div>
@@ -246,6 +251,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
                     onClick={() => {
                       setLeafFile(null);
                       setPreviewUrl(null);
+                      setSelectedSampleId(null);
                       setResult(null);
                     }}
                     className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
@@ -279,53 +285,81 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
           </div>
 
           {/* Sample Preset Leaf Images */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
+          <div className="space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                 Or pick a sample leaf photo:
               </span>
+              <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-[11px]">
+                {SAMPLE_LEAF_CROP_FILTERS.map(cropFilter => (
+                  <button
+                    key={cropFilter}
+                    type="button"
+                    onClick={() => setSampleCropFilter(cropFilter)}
+                    className={`px-2.5 py-1 rounded-md font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      sampleCropFilter === cropFilter
+                        ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {cropFilter}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {PRESET_SAMPLE_LEAVES.map(sample => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => handleSelectSample(sample)}
-                  className={`p-2 border rounded-lg text-left transition-colors group cursor-pointer ${
-                    sample.isTestNonLeaf
-                      ? 'border-red-300 dark:border-red-900 bg-red-50/40 dark:bg-red-950/20 hover:border-red-500'
-                      : sample.isRenamedTest
-                      ? 'border-purple-300 dark:border-purple-900 bg-purple-50/40 dark:bg-purple-950/20 hover:border-purple-500'
-                      : 'border-stone-200 dark:border-stone-700 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-stone-800'
-                  }`}
-                >
-                  <div className="h-20 rounded-md overflow-hidden bg-stone-100 dark:bg-stone-800 mb-1.5 flex items-center justify-center border border-stone-200/60 dark:border-stone-700">
-                    <img
-                      src={sample.dataUrl}
-                      alt={sample.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1 mb-0.5">
-                    {sample.isTestNonLeaf ? (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300">
-                        Non-Leaf Check
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5" data-testid="sample-leaf-gallery">
+              {filteredSamples.map(sample => {
+                const isSelected = selectedSampleId === sample.id;
+                const hasImgError = failedImageIds[sample.id];
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => handleSelectSample(sample)}
+                    aria-pressed={isSelected}
+                    className={`p-2 border rounded-lg text-left transition-colors group cursor-pointer ${
+                      isSelected
+                        ? 'border-emerald-600 ring-2 ring-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-950/30 dark:border-emerald-500'
+                        : 'border-stone-200 dark:border-stone-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-stone-800'
+                    }`}
+                  >
+                    <div className="aspect-[4/3] w-full rounded-md overflow-hidden bg-stone-100 dark:bg-stone-800 mb-2 flex items-center justify-center border border-stone-200/60 dark:border-stone-700">
+                      {!hasImgError ? (
+                        <img
+                          src={sample.dataUrl}
+                          alt={`${sample.crop} — ${sample.name}`}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedImageIds(prev => ({ ...prev, [sample.id]: true }))
+                          }
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-1 p-2 text-center bg-gradient-to-br from-emerald-50 to-stone-100 dark:from-emerald-950/40 dark:to-stone-800 w-full h-full">
+                          <ImageIcon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-[10px] font-medium text-stone-600 dark:text-stone-300">
+                            {sample.name}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 text-[10px] text-stone-500 dark:text-stone-400 truncate">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                        {sample.crop}
                       </span>
-                    ) : sample.isRenamedTest ? (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300">
-                        Sample Check
-                      </span>
-                    ) : (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                        Field Sample
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] font-bold text-stone-800 dark:text-stone-200 block truncate">
-                    {sample.name}
-                  </span>
-                </button>
-              ))}
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{sample.symptomTag}</span>
+                    </div>
+                    <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block truncate mt-0.5">
+                      {sample.name}
+                    </span>
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 line-clamp-1 mt-0.5">
+                      {sample.description}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -352,16 +386,6 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
               <p className="text-xs text-red-800 dark:text-red-300 mt-2 leading-relaxed">
                 {errorMessage.details || 'Please upload or select a clear leaf photo to run disease diagnosis.'}
               </p>
-              <div className="mt-4 pt-3 border-t border-red-200 dark:border-red-800 flex items-center justify-between">
-                <span className="text-[11px] text-red-700 dark:text-red-300">Check connection in Settings</span>
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="px-3 py-1 bg-red-600 text-white text-xs font-semibold rounded-md hover:bg-red-700 cursor-pointer"
-                >
-                  Open Settings
-                </button>
-              </div>
             </div>
           )}
 
@@ -521,7 +545,7 @@ export const DiseaseDetectionTab: React.FC<DiseaseDetectionTabProps> = ({
                 Awaiting Leaf Photo
               </h5>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs">
-                Upload or pick a leaf photo on the left and click Detect Leaf Disease to check plant health and view treatment advice.
+                Upload or pick a leaf photo on the left and click {t('analyzeLeaf', lang)} to check plant health and view treatment advice.
               </p>
             </div>
           ) : null}

@@ -136,20 +136,20 @@ export function extractBiomarkersFromPixels(
       (h >= 35 && h <= 165 && s > 0.15 && v > 0.15) || (g > r * 0.95 && g > b && v > 0.15);
 
     // Necrotic brown/dark lesion test:
-    // Brown tones: low-to-mid value, warm reddish-brown hue (10° to 45°), R > G > B
+    // True dark brown necrotic lesions have reddish-brown dominance (r > g * 1.12) and darker value (v < 0.65)
     const isNecrotic =
-      r > b * 1.2 &&
-      r > 50 &&
-      r < 210 &&
-      g < r &&
+      r > b * 1.25 &&
+      r > g * 1.12 &&
+      r > 45 &&
+      r < 200 &&
       g > b &&
       delta > 15 &&
-      v < 0.75;
+      v < 0.65;
 
-    // Chlorotic yellow halo test:
-    // Yellow hues: 45° to 65°, R ≈ G >> B, high brightness
+    // Chlorotic yellow/straw lesion test:
+    // Yellow/straw streaks: hues 38° to 60°, high brightness and strong R+G relative to B
     const isChlorotic =
-      h >= 45 && h <= 68 && s > 0.35 && v > 0.45 && r > 120 && g > 120 && b < 110;
+      h >= 38 && h <= 60 && s > 0.35 && v > 0.45 && r > 125 && g > 110 && b < 110;
 
     if (isGreenVegetative) {
       vegetativeCount++;
@@ -325,18 +325,20 @@ export function classifyLeafFromBiomarkers(
 
   // 2. Verified Rice Pilot
   if (isRice) {
-    // Healthy check: high chlorophyll ratio, minimal lesions
+    // Healthy check: high chlorophyll / excess green vitality with minimal necrotic lesions
     if (
-      features.brownNecrosisRatio < 0.03 &&
-      features.yellowChlorosisRatio < 0.04 &&
-      features.greenChlorophyllRatio >= 0.95
+      features.brownNecrosisRatio < 0.015 &&
+      ((features.yellowChlorosisRatio < 0.04 && features.greenChlorophyllRatio >= 0.85) ||
+        (features.exgVegetationIndex >= 0.45 &&
+          features.yellowChlorosisRatio < 0.09 &&
+          features.greenChlorophyllRatio >= 0.85))
     ) {
       // Dynamic healthy confidence based on chlorophyll vitality and absence of necrotic tissue
       const healthyConf =
         0.84 +
-        Math.min(0.12, (features.greenChlorophyllRatio - 0.95) * 0.08) -
-        features.brownNecrosisRatio * 1.5 -
-        features.yellowChlorosisRatio * 1.0;
+        Math.min(0.12, Math.max(0, features.greenChlorophyllRatio - 0.85) * 0.08) -
+        features.brownNecrosisRatio * 1.2 -
+        features.yellowChlorosisRatio * 0.4;
       const confidenceScore = Math.min(0.98, Math.max(0.76, Math.round(healthyConf * 100) / 100));
 
       return {
@@ -361,16 +363,53 @@ export function classifyLeafFromBiomarkers(
       };
     }
 
-    // Rice Blast: spindle/diamond lesions (high eccentricity > 0.62), necrotic center
+    // Bacterial Leaf Blight: extensive wavy yellow/straw marginal bleaching & chlorosis
     if (
-      features.brownNecrosisRatio >= 0.03 &&
-      (features.meanLesionEccentricity >= 0.62 || features.glcmContrast >= 0.35) &&
-      features.brownNecrosisRatio >= features.yellowChlorosisRatio * 0.8
+      features.yellowChlorosisRatio >= 0.08 ||
+      (features.yellowChlorosisRatio >= 0.05 &&
+        features.brownNecrosisRatio < features.yellowChlorosisRatio * 1.4 &&
+        features.exgVegetationIndex < 0.35)
+    ) {
+      // Dynamic blight confidence based on chlorosis ratio and water-soaked margin presence
+      const blbConf =
+        0.78 +
+        Math.min(0.12, features.yellowChlorosisRatio * 1.2) +
+        Math.min(0.08, features.waterSoakedMarginScore * 0.1);
+      const confidenceScore = Math.min(0.97, Math.max(0.74, Math.round(blbConf * 100) / 100));
+
+      return {
+        diseaseName: 'Bacterial Leaf Blight (Xanthomonas oryzae)',
+        confidenceScore,
+        severity: 'Moderate',
+        isFoliarLeaf: true,
+        isUncertain: false,
+        cropName: 'Rice (Paddy)',
+        verifiedPilot: true,
+        recommendation:
+          'Spray Streptocycline @ 0.1 g/L + Copper Oxychloride 50% WP @ 2.5 g/L. Drain field and apply additional Muriate of Potash (MOP) to induce systemic resistance.',
+        psoSelectedFeatures,
+        pixelAnalysisSummary: {
+          vegetativeRatioPct: Math.round(features.vegetativeRatio * 100),
+          chlorophyllLevel: 'Moderate Chlorosis',
+          necrosisAreaPct: Math.round(features.brownNecrosisRatio * 100),
+          chlorosisAreaPct: Math.round(features.yellowChlorosisRatio * 100),
+          lesionShape: 'Marginal Vein-parallel Chlorosis Streaks',
+          textureContrast: features.glcmContrast,
+        },
+      };
+    }
+
+    // Rice Blast: spindle/diamond lesions (high eccentricity >= 0.62 and predominant necrosis or degraded greenness)
+    if (
+      features.brownNecrosisRatio >= 0.025 &&
+      (features.meanLesionEccentricity >= 0.62 || features.brownNecrosisRatio >= 0.06) &&
+      (features.brownNecrosisRatio >= features.yellowChlorosisRatio * 1.8 ||
+        (features.exgVegetationIndex < 0.38 && features.greenChlorophyllRatio < 0.8))
     ) {
       // Dynamic blast confidence based on lesion eccentricity, necrosis coverage, and texture contrast
       const blastConf =
         0.78 +
-        Math.min(0.12, (features.meanLesionEccentricity - 0.5) * 0.22) +
+        Math.min(0.12, Math.max(0, features.meanLesionEccentricity - 0.5) * 0.22) +
         Math.min(0.08, features.brownNecrosisRatio * 1.5) +
         Math.min(0.06, features.glcmContrast * 0.1);
       const confidenceScore = Math.min(0.98, Math.max(0.74, Math.round(blastConf * 100) / 100));
@@ -397,48 +436,14 @@ export function classifyLeafFromBiomarkers(
       };
     }
 
-    // Bacterial Leaf Blight: wavy yellow/bleached margins along leaf veins, high chlorosis
-    if (
-      features.yellowChlorosisRatio >= 0.05 ||
-      features.waterSoakedMarginScore >= 0.6
-    ) {
-      // Dynamic blight confidence based on chlorosis ratio and water-soaked margin presence
-      const blbConf =
-        0.76 +
-        Math.min(0.12, features.yellowChlorosisRatio * 1.4) +
-        Math.min(0.10, features.waterSoakedMarginScore * 0.12);
-      const confidenceScore = Math.min(0.97, Math.max(0.72, Math.round(blbConf * 100) / 100));
-
-      return {
-        diseaseName: 'Bacterial Leaf Blight (Xanthomonas oryzae)',
-        confidenceScore,
-        severity: 'Moderate',
-        isFoliarLeaf: true,
-        isUncertain: false,
-        cropName: 'Rice (Paddy)',
-        verifiedPilot: true,
-        recommendation:
-          'Spray Streptocycline @ 0.1 g/L + Copper Oxychloride 50% WP @ 2.5 g/L. Drain field and apply additional Muriate of Potash (MOP) to induce systemic resistance.',
-        psoSelectedFeatures,
-        pixelAnalysisSummary: {
-          vegetativeRatioPct: Math.round(features.vegetativeRatio * 100),
-          chlorophyllLevel: 'Moderate Chlorosis',
-          necrosisAreaPct: Math.round(features.brownNecrosisRatio * 100),
-          chlorosisAreaPct: Math.round(features.yellowChlorosisRatio * 100),
-          lesionShape: 'Marginal Vein-parallel Chlorosis Streaks',
-          textureContrast: features.glcmContrast,
-        },
-      };
-    }
-
     // Brown Spot: scattered circular or oval brown necrotic lesions
-    if (features.brownNecrosisRatio >= 0.02) {
+    if (features.brownNecrosisRatio >= 0.02 || features.yellowChlorosisRatio >= 0.04) {
       // Dynamic brown spot confidence based on circularity (low eccentricity) and necrotic lesion density
       const bsConf =
-        0.75 +
-        Math.max(0, (0.6 - features.meanLesionEccentricity) * 0.14) +
+        0.76 +
+        Math.max(0, (0.7 - features.meanLesionEccentricity) * 0.14) +
         Math.min(0.12, features.brownNecrosisRatio * 1.8);
-      const confidenceScore = Math.min(0.96, Math.max(0.70, Math.round(bsConf * 100) / 100));
+      const confidenceScore = Math.min(0.96, Math.max(0.72, Math.round(bsConf * 100) / 100));
 
       return {
         diseaseName: 'Brown Spot (Bipolaris oryzae)',

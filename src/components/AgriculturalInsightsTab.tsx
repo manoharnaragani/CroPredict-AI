@@ -851,7 +851,7 @@ export const AgriculturalInsightsTab: React.FC<AgriculturalInsightsTabProps> = (
             <div className="flex items-start gap-2.5">
               <Layers className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-emerald-950 dark:text-emerald-200">
-                <span className="font-bold">Live Dataset Synchronization:</span> Charts automatically reflect any CSV uploaded in the Historical Yield tab and current Soil/Weather conditions ({soil.pH} pH, N:{soil.nitrogen} / P:{soil.phosphorus} / K:{soil.potassium} kg/ha{weather ? `, ${weather.temperature}°C` : ''}).
+                <span className="font-bold">Live Dataset Synchronization:</span> Charts automatically reflect your active agricultural dataset and current Soil/Weather conditions ({soil.pH} pH, N:{soil.nitrogen} / P:{soil.phosphorus} / K:{soil.potassium} kg/ha{weather ? `, ${weather.temperature}°C` : ''}).
               </div>
             </div>
           </div>

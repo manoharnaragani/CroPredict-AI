@@ -422,7 +422,7 @@ export async function executeDiseasePipeline(
     };
   }
 
-  const imageSource = leafImageFile || leafImageDataUrl!;
+  const imageSource = leafImageDataUrl || leafImageFile!;
   let pixelFeatures: any = null;
 
   try {

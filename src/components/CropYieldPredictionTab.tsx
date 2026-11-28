@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   TrendingUp,
-  Settings,
   AlertOctagon,
   Sparkles,
   ShieldCheck,
@@ -15,6 +14,17 @@ import {
   LineChart,
 } from 'lucide-react';
 import {
+  ResponsiveContainer,
+  LineChart as RechartsLineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ReferenceLine,
+} from 'recharts';
+import {
   LanguageCode,
   ModelEndpointConfig,
   SoilData,
@@ -23,7 +33,10 @@ import {
   YieldRecord,
 } from '../types/index.ts';
 import { executeYieldPipeline } from '../utils/pipeline.ts';
-import { buildYieldPredictionTrendData } from '../utils/charts.ts';
+import {
+  buildCropRegionHistoricalSeries,
+  buildYieldPredictionTrendData,
+} from '../utils/charts.ts';
 import { t } from '../utils/i18n.ts';
 
 interface CropYieldPredictionTabProps {
@@ -32,7 +45,6 @@ interface CropYieldPredictionTabProps {
   currentSoil: SoilData;
   currentWeather: WeatherData | null;
   yieldRecords?: YieldRecord[];
-  onOpenSettings: () => void;
   onOpenPipelineInfo?: () => void;
   lang?: LanguageCode;
 }
@@ -43,7 +55,6 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   currentSoil,
   currentWeather,
   yieldRecords = [],
-  onOpenSettings,
   lang = 'en',
 }) => {
   // Input fields
@@ -64,6 +75,28 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
   const [executionResult, setExecutionResult] = useState<YieldPredictionResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; details?: string; isError: boolean } | null>(null);
   const [sensitivityMetric, setSensitivityMetric] = useState<'rainfall' | 'nitrogen'>('rainfall');
+  const [historyMetric, setHistoryMetric] = useState<'both' | 'yield' | 'production'>('both');
+
+  const regionHistory = useMemo(
+    () => buildCropRegionHistoricalSeries(yieldRecords, crop, region),
+    [yieldRecords, crop, region]
+  );
+
+  const yieldYAxisDomain = useMemo<[number, number] | ['auto', 'auto']>(() => {
+    const vals = regionHistory.series.map(d => d.yieldTonnesPerHa);
+    if (executionResult) {
+      vals.push(executionResult.predictedYieldTonnesPerHa);
+    }
+    if (vals.length === 0) return ['auto', 'auto'];
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = Math.max(max - min, 0.5);
+    const pad = span * 0.14;
+    return [
+      Math.max(0, Math.floor((min - pad) * 10) / 10),
+      Math.ceil((max + pad) * 10) / 10,
+    ];
+  }, [regionHistory.series, executionResult]);
 
   const trendBundle = useMemo(() => {
     if (!executionResult) return null;
@@ -172,14 +205,10 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 <span>Service Ready</span>
               </span>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                <Settings className="w-3.5 h-3.5 text-amber-400" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/80 text-amber-300 border border-amber-700 rounded-lg text-xs font-semibold shadow-xs">
+                <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
                 <span>{t('modelOrDataRequired', lang)}</span>
-              </button>
+              </span>
             )}
           </div>
         </div>
@@ -453,18 +482,8 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
                 <span>{t('modelOrDataRequired', lang)}</span>
               </div>
               <p className="text-xs text-red-800 dark:text-red-300 mt-2 leading-relaxed">
-                {statusMessage.details || 'Please connect a yield service endpoint in Settings to generate predictions.'}
+                {statusMessage.details || 'Please check your crop, soil, and weather inputs and try again.'}
               </p>
-              <div className="mt-4 pt-3 border-t border-red-200 dark:border-red-800 flex items-center justify-between">
-                <span className="text-[11px] text-red-700 dark:text-red-300">Configure in Settings</span>
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="px-3 py-1 bg-red-600 text-white text-xs font-semibold rounded-md hover:bg-red-700 cursor-pointer"
-                >
-                  Open Settings
-                </button>
-              </div>
             </div>
           )}
 
@@ -600,6 +619,178 @@ export const CropYieldPredictionTab: React.FC<CropYieldPredictionTabProps> = ({
             </div>
           ) : null}
         </div>
+      </div>
+
+      {/* Historical Yield & Production Fluctuations Chart (Recharts LineChart) */}
+      <div className="bg-white dark:bg-stone-900 rounded-xl shadow-xs border border-stone-200 dark:border-stone-800 p-4 sm:p-5 space-y-4 transition-colors">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
+          <div>
+            <h4 className="text-base font-semibold text-stone-900 dark:text-white flex items-center gap-2">
+              <LineChart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                Historical Yield Trends: {crop} ({region})
+              </span>
+            </h4>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Multi-year yield rate (t/ha) and regional production fluctuations across the last 5 years
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs">
+              <span className="text-stone-500 dark:text-stone-400">5-Yr Avg:</span>
+              <span className="font-semibold text-stone-900 dark:text-white">
+                {regionHistory.avgYield} t/ha
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs">
+              <span className="text-stone-500 dark:text-stone-400">YoY:</span>
+              <span
+                className={`font-semibold ${
+                  regionHistory.yoyChangePct >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-amber-700 dark:text-amber-400'
+                }`}
+              >
+                {regionHistory.yoyChangePct >= 0
+                  ? `+${regionHistory.yoyChangePct}%`
+                  : `${regionHistory.yoyChangePct}%`}
+              </span>
+            </div>
+
+            <div className="inline-flex rounded-lg bg-stone-100 dark:bg-stone-800 p-0.5 text-[11px]">
+              {(
+                [
+                  { id: 'both', label: 'Both' },
+                  { id: 'yield', label: 'Yield (t/ha)' },
+                  { id: 'production', label: 'Production (k T)' },
+                ] as const
+              ).map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setHistoryMetric(opt.id)}
+                  className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                    historyMetric === opt.id
+                      ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                      : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full h-[270px]" data-testid="recharts-historical-yield-container">
+          <ResponsiveContainer width="100%" height={270} minWidth={0}>
+            <RechartsLineChart
+              data={regionHistory.series}
+              margin={{ top: 22, right: 18, left: 4, bottom: 4 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#d6d3d1" strokeOpacity={0.5} />
+              <XAxis
+                dataKey="yearLabel"
+                tick={{ fontSize: 12, fill: '#78716c' }}
+                tickLine={false}
+                axisLine={{ stroke: '#d6d3d1' }}
+              />
+              {historyMetric !== 'production' && (
+                <YAxis
+                  yAxisId="yield"
+                  orientation="left"
+                  domain={yieldYAxisDomain}
+                  tick={{ fontSize: 11, fill: '#059669' }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: number) => `${v}`}
+                  width={48}
+                />
+              )}
+              {historyMetric !== 'yield' && (
+                <YAxis
+                  yAxisId="prod"
+                  orientation={historyMetric === 'production' ? 'left' : 'right'}
+                  domain={['auto', 'auto']}
+                  tick={{ fontSize: 11, fill: '#0284c7' }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: number) => `${v}k`}
+                  width={54}
+                />
+              )}
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#1c1917',
+                  borderColor: '#44403c',
+                  borderRadius: '0.75rem',
+                  color: '#fafaf9',
+                  fontSize: '12px',
+                }}
+                formatter={(value: unknown, name: unknown) => {
+                  const num = Number(value);
+                  const label = String(name ?? '');
+                  if (label.includes('Production')) {
+                    return [`${num}k Tonnes`, label];
+                  }
+                  return [`${num} t/ha`, label];
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
+
+              {executionResult && historyMetric !== 'production' && (
+                <ReferenceLine
+                  yAxisId="yield"
+                  y={executionResult.predictedYieldTonnesPerHa}
+                  ifOverflow="extendDomain"
+                  stroke="#d97706"
+                  strokeDasharray="5 4"
+                  strokeWidth={2}
+                  label={{
+                    value: `Predicted: ${executionResult.predictedYieldTonnesPerHa} t/ha`,
+                    position: 'insideTopRight',
+                    fill: '#d97706',
+                    fontSize: 11,
+                    fontWeight: 600,
+                  }}
+                />
+              )}
+
+              {historyMetric !== 'production' && (
+                <Line
+                  yAxisId="yield"
+                  type="monotone"
+                  dataKey="yieldTonnesPerHa"
+                  name="Yield (t/ha)"
+                  stroke="#059669"
+                  strokeWidth={2.5}
+                  dot={{ r: 4.5, fill: '#ffffff', stroke: '#059669', strokeWidth: 2 }}
+                  activeDot={{ r: 6.5 }}
+                />
+              )}
+              {historyMetric !== 'yield' && (
+                <Line
+                  yAxisId="prod"
+                  type="monotone"
+                  dataKey="productionKTonnes"
+                  name="Production (k Tonnes)"
+                  stroke="#0284c7"
+                  strokeWidth={2.2}
+                  strokeDasharray="5 3"
+                  dot={{ r: 4, fill: '#ffffff', stroke: '#0284c7', strokeWidth: 2 }}
+                  activeDot={{ r: 6 }}
+                />
+              )}
+            </RechartsLineChart>
+          </ResponsiveContainer>
+        </div>
+
+        <p className="text-[11px] text-stone-500 dark:text-stone-400">
+          {regionHistory.matchedRecordCount > 0
+            ? `Anchored to ${regionHistory.matchedRecordCount} recorded dataset entry(s) for ${crop} in ${region} alongside multi-year seasonal benchmarks.`
+            : `Based on multi-year regional crop benchmarks calibrated for ${crop} (${region}).`}
+        </p>
       </div>
 
       {/* Post-Prediction Yield Trend Graphs */}

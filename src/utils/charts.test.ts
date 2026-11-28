@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCropRegionHistoricalSeries,
+  buildOverviewWeatherSeries,
   buildYieldPredictionTrendData,
   computePreviousCropsPieData,
   computeSeasonDistributionPieData,
@@ -94,3 +96,56 @@ test('buildYieldPredictionTrendData combines matching historical crop records wi
   assert.equal(trend.rainfallSensitivity[2].predictedYield, 4.42);
   assert.equal(trend.nitrogenSensitivity[2].predictedYield, 4.42);
 });
+
+test('buildOverviewWeatherSeries extracts hourly temperature and rain bounds safely', () => {
+  const empty = buildOverviewWeatherSeries(null);
+  assert.equal(empty.points.length, 0);
+
+  const series = buildOverviewWeatherSeries({
+    area: 'Nagpur',
+    latitude: 21.15,
+    longitude: 79.09,
+    temperature: 27.6,
+    humidity: 35,
+    windSpeed: 5.4,
+    weatherCode: 0,
+    condition: 'Clear Sky',
+    lastUpdated: '07:36:00 AM',
+    hourly: {
+      time: ['2026-11-28T08:00', '2026-11-28T11:00', '2026-11-28T14:00', '17:00'],
+      temperature: [22.4, 27.6, 31.2, 26.0],
+      rainProbability: [5, 10, 40, 15],
+    },
+  });
+
+  assert.equal(series.points.length, 4);
+  assert.equal(series.points[0].timeLabel, '08:00');
+  assert.equal(series.points[3].timeLabel, '17:00');
+  assert.equal(series.minTemp, 22.4);
+  assert.equal(series.maxTemp, 31.2);
+  assert.equal(series.peakRainProb, 40);
+});
+
+test('buildCropRegionHistoricalSeries produces multi-year crop & region fluctuations anchored to CSV records', () => {
+  const records = parseCSV(DEFAULT_HISTORICAL_YIELD_CSV);
+  const punjabRice = buildCropRegionHistoricalSeries(records, 'Rice (Paddy)', 'Punjab');
+  assert.equal(punjabRice.series.length, 5);
+  assert.equal(punjabRice.series[4].year, 2023);
+  assert.equal(punjabRice.series[4].yieldTonnesPerHa, 4.52);
+  assert.equal(punjabRice.series[4].sourceKind, 'dataset');
+  assert.ok(punjabRice.maxYield >= punjabRice.minYield);
+  assert.ok(punjabRice.series.every(p => p.productionKTonnes > 0));
+
+  const mandyaSugarcane = buildCropRegionHistoricalSeries(
+    records,
+    'Sugarcane',
+    'Karnataka - Mandya Taluk'
+  );
+  assert.equal(mandyaSugarcane.series.length, 5);
+  assert.equal(mandyaSugarcane.series[2].year, 2021);
+  assert.equal(mandyaSugarcane.series[2].yieldTonnesPerHa, 82);
+  assert.equal(mandyaSugarcane.series[4].yieldTonnesPerHa, 84);
+  assert.equal(mandyaSugarcane.series[4].sourceKind, 'dataset');
+});
+
+

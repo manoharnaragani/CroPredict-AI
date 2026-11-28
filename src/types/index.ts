@@ -235,14 +235,12 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type NavigationSection =
   | 'overview'
   | 'weather'
-  | 'yield-history'
   | 'insights'
   | 'yield-predict'
   | 'disease'
   | 'soil'
   | 'recommendations'
-  | 'optimization'
-  | 'settings';
+  | 'optimization';
 
 export type LanguageCode =
   | 'en' // English (Default)
